@@ -822,6 +822,28 @@
     };
     if (!row.body) throw new Error('empty');
     await rest('POST', '', [row], { Prefer: 'return=minimal' }, 'entries');
+    return row.id;
+  }
+
+  // 자동 채점·정리 (서버의 Gemini 무료 등급). 실패해도 글은 저장돼 있고 나중에 다시 할 수 있다.
+  const GRADE_ERR = {
+    limit: '오늘 자동 검사를 다 썼어요 (하루 20번). 내일 다시 눌러 주세요.',
+    quota: 'AI 선생님이 지금 바빠요 (무료 한도). 잠시 후 다시 눌러 주세요.',
+    not_configured: '자동 검사가 아직 준비되지 않았어요.',
+    login: '로그인이 필요해요.',
+    already: '이미 검사한 글이에요.',
+  };
+  async function gradeEntry(id) {
+    const t = await token();
+    const res = await fetch(`${API}/functions/v1/grade`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || 'ai'), { code: data.error || 'ai' });
+    scheduleSync(); // 새로 생긴 카드 받아오기
+    return data;
   }
 
   $('btnInbox').addEventListener('click', async () => {
@@ -829,10 +851,22 @@
     if (!clean(text)) { alert('넣을 내용을 적어 주세요.'); return; }
     if (needLogin()) return;
     $('btnInbox').disabled = true;
+    const pv = $('preview');
     try {
-      await addEntry('inbox', text);
-      $('preview').replaceChildren(el('p', 'note ok', '📥 받은함에 넣었어요! PC에서 Claude에게 "검사해줘"라고 하면 카드로 만들어 줘요.'));
+      const id = await addEntry('inbox', text);
       $('pasteBox').value = '';
+      pv.replaceChildren(el('p', 'note', '✨ AI가 카드로 정리하는 중… (20~30초)'));
+      try {
+        const r = await gradeEntry(id);
+        pv.replaceChildren(el('p', 'note ok', r.added ? `✅ ${r.added}개 표현을 카드로 만들었어요!` : '받은함에 넣었어요. 새로 만들 카드는 없었어요.'));
+        for (const ex of arr(r.feedback && r.feedback.cards)) {
+          const row = el('div', 'pv-item');
+          row.append(el('span', 'pv-e', str(ex)));
+          pv.append(row);
+        }
+      } catch (err) {
+        pv.replaceChildren(el('p', 'note', `📥 받은함에 넣었어요. ${GRADE_ERR[err.code] || '자동 정리는 실패했어요. 일기장 › 받은함에서 다시 시도할 수 있어요.'}`));
+      }
     } catch (e) {
       $('preview').replaceChildren(el('p', 'note', '저장하지 못했어요. 인터넷 연결을 확인해 주세요.'));
     } finally {
@@ -919,17 +953,31 @@
   $('btnSaveEntry').addEventListener('click', async () => {
     const body = $('entryBody').value;
     if (clean(body).length < 3) { $('entryMsg').textContent = '조금만 더 써 볼까요?'; return; }
-    $('btnSaveEntry').disabled = true;
+    const btn = $('btnSaveEntry');
+    btn.disabled = true;
+    let id = null;
     try {
-      await addEntry(diaryKind, body, targets.join(' | '));
+      id = await addEntry(diaryKind, body, targets.join(' | '));
       $('entryBody').value = '';
-      $('entryMsg').textContent = '✏️ 검사 맡겼어요! PC에서 Claude에게 "일기 검사해줘"라고 하면 빨간펜으로 봐 줘요.';
       pickTargets();
-      loadEntries();
     } catch (e) {
       $('entryMsg').textContent = '저장하지 못했어요. 인터넷 연결을 확인해 주세요.';
+      btn.disabled = false;
+      return;
+    }
+    btn.textContent = '✏️ 선생님이 검사하는 중… (20~30초)';
+    $('entryMsg').textContent = '';
+    try {
+      await gradeEntry(id);
+      await loadEntries();
+      const en = entries.find((x) => x.id === id);
+      if (en) openEntry(en);
+    } catch (e) {
+      $('entryMsg').textContent = `저장했어요. ${GRADE_ERR[e.code] || '자동 검사는 실패했어요. 글을 눌러 다시 검사받을 수 있어요.'}`;
+      loadEntries();
     } finally {
-      $('btnSaveEntry').disabled = false;
+      btn.disabled = false;
+      btn.textContent = '검사 맡기기 ✏️';
     }
   });
 
@@ -958,9 +1006,24 @@
     view.append(section('내가 쓴 글', el('p', 'fb-text mine', en.body)));
 
     if (!fb) {
-      view.append(el('p', 'note wait', en.kind === 'inbox'
-        ? '⏳ 아직 정리 전이에요. PC에서 Claude에게 "검사해줘"라고 해 주세요.'
-        : '⏳ 아직 검사 전이에요. PC에서 Claude에게 "일기 검사해줘"라고 해 주세요.'));
+      view.append(el('p', 'note wait', en.kind === 'inbox' ? '⏳ 아직 정리 전이에요.' : '⏳ 아직 검사 전이에요.'));
+      const again = el('button', 'btn primary', en.kind === 'inbox' ? '✨ 지금 카드로 정리하기' : '✏️ 지금 검사받기');
+      again.type = 'button';
+      again.addEventListener('click', async () => {
+        again.disabled = true;
+        again.textContent = '검사하는 중… (20~30초)';
+        try {
+          await gradeEntry(en.id);
+          await loadEntries();
+          const fresh = entries.find((x) => x.id === en.id);
+          if (fresh) openEntry(fresh);
+        } catch (e) {
+          again.disabled = false;
+          again.textContent = en.kind === 'inbox' ? '✨ 지금 카드로 정리하기' : '✏️ 지금 검사받기';
+          view.append(el('p', 'note', GRADE_ERR[e.code] || '검사에 실패했어요. 잠시 후 다시 눌러 주세요.'));
+        }
+      });
+      view.append(again);
     } else {
       if (str(fb.corrected)) view.append(section('✏️ 고친 글', el('p', 'fb-text corrected', str(fb.corrected))));
       const notes = arr(fb.notes).filter((n) => n && typeof n === 'object');
@@ -994,7 +1057,7 @@
         view.append(bubble);
       }
     }
-    $('dlgEntry').showModal();
+    if (!$('dlgEntry').open) $('dlgEntry').showModal();
   }
   $('btnDeleteEntry').addEventListener('click', async () => {
     if (!openEntryId || !UUID_RE.test(openEntryId) || !confirm('이 글을 삭제할까요?')) return;

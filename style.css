@@ -397,6 +397,8 @@ h1 { white-space: nowrap; }
 .g-ex { margin: 0; padding: 8px 10px 8px 26px; background: var(--word-bg); border-radius: 12px; display: grid; gap: 3px; font-size: 14px; }
 .g-note .mini { justify-self: start; }
 
+.note.small { font-size: 12px; margin: 6px 2px 0; }
+
 [hidden] { display: none !important; }
 
 /* 아이패드·PC: 가운데 정렬 + 카드 2열 */
