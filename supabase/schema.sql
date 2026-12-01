@@ -49,6 +49,36 @@ revoke all on public.cards from anon;
 revoke all on public.cards from authenticated;
 grant select, insert, update, delete on public.cards to authenticated;
 
+-- 서버 함수(Edge Function: grade, signup)가 쓰는 관리자 역할 권한 (새 표 자동 권한을 꺼 두었으므로 직접 부여)
+grant select, insert, update on public.cards to service_role;
+grant select, update on public.entries to service_role;
+
+-- 자동 채점(Gemini) 하루 사용량 (서버 함수에서만 사용)
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day     date not null default current_date,
+  count   int  not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+revoke all on public.ai_usage from anon, authenticated;
+grant select, update on public.ai_usage to service_role;
+create or replace function public.bump_ai_usage(uid uuid, lim int)
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  insert into public.ai_usage (user_id, day, count) values (uid, current_date, 1)
+  on conflict (user_id, day) do update set count = public.ai_usage.count + 1
+  returning count into n;
+  if n > lim then
+    update public.ai_usage set count = count - 1 where user_id = uid and day = current_date;
+    return -1;
+  end if;
+  return n;
+end $$;
+revoke all on function public.bump_ai_usage(uuid, int) from public, anon, authenticated;
+grant execute on function public.bump_ai_usage(uuid, int) to service_role;
+
 -- 기초 노트: 기본 노트는 앱 파일(grammar-base.js)에 있어 누구나 보고, 여기는 각자의 "내 노트"만
 create table if not exists public.grammar_notes (
   id         uuid primary key,
