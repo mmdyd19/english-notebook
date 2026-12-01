@@ -336,6 +336,9 @@ select.search { appearance: none; -webkit-appearance: none; }
 }
 .toast-btn { border: 0; background: var(--sun); color: #4a3700; border-radius: 999px; padding: 5px 12px; font-weight: 800; flex: none; }
 
+.gpt-btn { text-decoration: none; margin-bottom: 10px; }
+#dlgAdd .gpt-btn { background: var(--phr-bg); color: var(--phr); box-shadow: 0 4px 0 var(--line), inset 0 0 0 2px var(--phr-bg); }
+
 /* ---------- 도움말 ---------- */
 .help-btn {
   border: 0; width: 30px; height: 30px; border-radius: 50%; font-size: 14px;

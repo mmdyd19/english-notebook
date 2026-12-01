@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <title>내 영어 표현장</title>
 </head>
 <body>
@@ -66,7 +66,8 @@
 <!-- 붙여넣기 -->
 <dialog id="dlgAdd" class="sheet">
   <div class="sheet-head"><h2>표현 넣기</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
-  <p class="note">ChatGPT "영어 표현장" 프로젝트에서 받은 결과를 그대로 붙여 넣으면 카드로 저장돼요. 칸이 몇 개 빠져 있어도, "단어 - 뜻" 목록이어도 괜찮아요.</p>
+  <a class="btn gpt-btn js-gpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">🤖 ChatGPT 도우미 열기</a>
+  <p class="note">ChatGPT에 캡처를 보내고, 받은 결과를 아래에 그대로 붙여 넣으면 카드로 저장돼요. 칸이 몇 개 빠져 있어도, "단어 - 뜻" 목록이어도 괜찮아요.</p>
   <textarea id="pasteBox" rows="8" placeholder="여기를 길게 눌러 붙여넣기&#10;&#10;표현: fall through&#10;뜻·뉘앙스: 무산되다&#10;---&#10;ngl - 솔직히 말하면"></textarea>
   <div class="row">
     <button id="btnParse" class="btn primary" type="button">카드로 저장</button>
@@ -137,9 +138,11 @@
     </section>
 
     <section class="help-step">
-      <h3><span class="num">2</span> ChatGPT에 "영어 표현장" 프로젝트 만들기</h3>
-      <p>ChatGPT → <b>프로젝트</b> → <b>새 프로젝트</b> → 이름 아무거나 → <b>지침(Instructions)</b>에 아래 지침을 붙여 넣어요.</p>
-      <button id="btnCopyGuide" class="btn primary" type="button">📋 ChatGPT 지침 복사</button>
+      <h3><span class="num">2</span> ChatGPT 도우미 열기</h3>
+      <p>아래 버튼을 누르면 내 ChatGPT 앱에서 정리 도우미 대화가 열려요. 그 대화방에서 캡처를 계속 보내면서 주고받으면 돼요.</p>
+      <a class="btn primary gpt-btn js-gpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">🤖 ChatGPT 도우미 열기</a>
+      <p class="note">ChatGPT 프로젝트를 직접 만들어 쓰고 싶으면, 지침을 복사해서 프로젝트 지침에 붙여 넣어도 돼요.</p>
+      <button id="btnCopyGuide" class="btn" type="button">📋 ChatGPT 지침 복사</button>
       <p id="copyMsg" class="note ok" hidden></p>
       <details class="help-guide">
         <summary>지침 내용 보기</summary>
@@ -243,11 +246,11 @@
   <p id="loginMsg" class="note"></p>
 </dialog>
 
-<script src="config.js?v=11"></script>
-<script src="grammar/1-basics.js?v=11"></script>
-<script src="grammar/2-verbs.js?v=11"></script>
-<script src="grammar/3-sentences.js?v=11"></script>
-<script src="grammar/4-more.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="config.js?v=12"></script>
+<script src="grammar/1-basics.js?v=12"></script>
+<script src="grammar/2-verbs.js?v=12"></script>
+<script src="grammar/3-sentences.js?v=12"></script>
+<script src="grammar/4-more.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

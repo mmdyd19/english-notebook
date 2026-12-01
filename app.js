@@ -1245,6 +1245,12 @@
   });
   $('helpMascot').append(mascot());
 
+  // ChatGPT 도우미 링크: 맞춤형 GPT가 있으면 그걸, 없으면 지침을 첫 메시지로 담은 새 대화
+  const GPT_URL = /^https:\/\/chatgpt\.com\/g\/[\w-]+/.test(CFG.GPT_URL || '') ? CFG.GPT_URL : '';
+  const gptLink = GPT_URL || ('https://chatgpt.com/?q=' + encodeURIComponent(
+    GPT_GUIDE + '\n\n이제부터 이 대화에서 내가 캡처나 문장을 보낼 거야. 위 규칙대로 정리해 줘. 지금은 "준비됐어요! 캡처나 문장을 보내 주세요."라고만 답해.'));
+  document.querySelectorAll('.js-gpt').forEach((a) => { a.href = gptLink; });
+
   // ---------- 백업 ----------
   $('btnMore').addEventListener('click', () => {
     $('moreMsg').textContent = '';
