@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <title>내 영어 표현장</title>
 </head>
 <body>
@@ -247,13 +247,48 @@
     <button id="btnLogin" class="btn primary" type="button">로그인</button>
   </div>
   <p id="loginMsg" class="note"></p>
+  <div id="findLinks" class="find-links">
+    <button id="btnFindId" class="link-btn" type="button">아이디 찾기</button>
+    <span aria-hidden="true">·</span>
+    <button id="btnFindPw" class="link-btn" type="button">비밀번호 찾기</button>
+  </div>
+
+  <!-- 아이디 찾기 -->
+  <div id="panelFindId" class="find-panel" hidden>
+    <h3>🔎 아이디 찾기</h3>
+    <p class="note">아이디는 <b>가입할 때 쓴 이메일 주소</b>예요.</p>
+    <p id="lastEmailBox" class="find-email" hidden></p>
+    <p class="note">기억나지 않으면 앱을 알려 준 사람(관리자)에게 물어보세요. 관리자는 가입한 이메일을 확인할 수 있어요.</p>
+    <button id="btnUseLastEmail" class="btn primary" type="button" hidden>이 이메일로 로그인하기</button>
+  </div>
+
+  <!-- 비밀번호 찾기 -->
+  <div id="panelFindPw" class="find-panel" hidden>
+    <h3>🔑 비밀번호 찾기</h3>
+    <p class="note">가입한 이메일을 넣으면 <b>비밀번호 재설정 링크</b>를 보내 드려요. 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요.</p>
+    <input id="resetEmail" class="search" type="email" inputmode="email" autocomplete="username" placeholder="가입한 이메일 주소">
+    <button id="btnSendReset" class="btn primary" type="button">재설정 메일 보내기</button>
+    <p id="resetMsg" class="note"></p>
+  </div>
 </dialog>
 
-<script src="config.js?v=14"></script>
-<script src="grammar/1-basics.js?v=14"></script>
-<script src="grammar/2-verbs.js?v=14"></script>
-<script src="grammar/3-sentences.js?v=14"></script>
-<script src="grammar/4-more.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<!-- 새 비밀번호 정하기 (재설정 메일 링크로 들어왔을 때) -->
+<dialog id="dlgNewPw" class="sheet">
+  <div class="sheet-head"><h2>🔑 새 비밀번호 정하기</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
+  <p class="note">새로 쓸 비밀번호를 두 번 입력해 주세요. 6자 이상이에요.</p>
+  <div class="col">
+    <input id="newPw1" class="search" type="password" autocomplete="new-password" placeholder="새 비밀번호">
+    <input id="newPw2" class="search" type="password" autocomplete="new-password" placeholder="새 비밀번호 한 번 더">
+    <button id="btnSaveNewPw" class="btn primary" type="button">비밀번호 바꾸기</button>
+  </div>
+  <p id="newPwMsg" class="note"></p>
+</dialog>
+
+<script src="config.js?v=15"></script>
+<script src="grammar/1-basics.js?v=15"></script>
+<script src="grammar/2-verbs.js?v=15"></script>
+<script src="grammar/3-sentences.js?v=15"></script>
+<script src="grammar/4-more.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

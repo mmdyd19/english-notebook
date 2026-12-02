@@ -261,6 +261,8 @@
     $('loginPw').autocomplete = signup ? 'new-password' : 'current-password';
     $('btnLogin').textContent = signup ? '가입하고 시작하기' : '로그인';
     $('loginMsg').textContent = '';
+    $('panelFindId').hidden = true;
+    $('panelFindPw').hidden = true;
   }
   $('tabLogin').addEventListener('click', () => setAuthMode('login'));
   $('tabSignup').addEventListener('click', () => setAuthMode('signup'));
@@ -270,8 +272,105 @@
     $('loginPw').value = '';
     $('signupPw2').value = '';
     setAuthMode(cards.length || localStorage.getItem('en-notebook-seen') ? 'login' : 'signup');
+    const last = lastEmail();
+    if (last && !$('loginEmail').value) $('loginEmail').value = last;
     $('dlgLogin').showModal();
   }
+
+  // ----- 아이디 · 비밀번호 찾기 -----
+  const LAST_EMAIL_KEY = 'en-notebook-last-email';
+  function lastEmail() {
+    try { return localStorage.getItem(LAST_EMAIL_KEY) || ''; } catch (e) { return ''; }
+  }
+  $('btnFindId').addEventListener('click', () => {
+    $('panelFindPw').hidden = true;
+    $('panelFindId').hidden = !$('panelFindId').hidden;
+    const last = lastEmail();
+    $('lastEmailBox').hidden = !last;
+    $('btnUseLastEmail').hidden = !last;
+    $('lastEmailBox').textContent = last ? `이 기기에서 로그인했던 아이디: ${last}` : '';
+  });
+  $('btnUseLastEmail').addEventListener('click', () => {
+    setAuthMode('login');
+    $('loginEmail').value = lastEmail();
+    $('loginPw').focus();
+  });
+  $('btnFindPw').addEventListener('click', () => {
+    $('panelFindId').hidden = true;
+    $('panelFindPw').hidden = !$('panelFindPw').hidden;
+    $('resetEmail').value = $('loginEmail').value.trim() || lastEmail();
+    $('resetMsg').textContent = '';
+  });
+  $('btnSendReset').addEventListener('click', async () => {
+    const email = $('resetEmail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('resetMsg').textContent = '이메일 주소를 확인해 주세요.'; return; }
+    $('btnSendReset').disabled = true;
+    try {
+      // 가입 여부와 상관없이 같은 안내를 보여 준다 (남의 이메일 가입 여부를 알 수 없게)
+      const redirect = location.origin + location.pathname;
+      await authCall(`recover?redirect_to=${encodeURIComponent(redirect)}`, { email });
+      $('resetMsg').textContent = '📧 가입된 이메일이면 재설정 메일이 가요. 받은편지함과 스팸함을 확인해 주세요. (보내는 곳: Supabase, 제목: Reset Your Password)';
+    } catch (e) {
+      $('resetMsg').textContent = e.status === 429
+        ? '메일은 1시간에 몇 통까지만 보낼 수 있어요. 잠시 후 다시 해 주세요.'
+        : '메일을 보내지 못했어요. 잠시 후 다시 해 주세요.';
+    } finally {
+      $('btnSendReset').disabled = false;
+    }
+  });
+
+  // 재설정 메일 링크로 들어오면 주소 뒤(#)에 임시 로그인 정보가 붙어 온다 → 바로 지우고 새 비밀번호 화면
+  function handleRecoveryLink() {
+    if (!location.hash || location.hash.length < 10) return;
+    const p = new URLSearchParams(location.hash.slice(1));
+    const type = p.get('type');
+    const at = p.get('access_token');
+    const err = p.get('error_description');
+    if (!type && !err) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    if (err) { alert('재설정 링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기를 다시 해 주세요.'); return; }
+    if (type !== 'recovery' || !at) return;
+    setSession({ access_token: at, refresh_token: p.get('refresh_token') || '', expires_in: Number(p.get('expires_in')) || 3600 });
+    $('newPwMsg').textContent = '';
+    $('dlgNewPw').showModal();
+  }
+  $('btnSaveNewPw').addEventListener('click', async () => {
+    const a = $('newPw1').value;
+    const b = $('newPw2').value;
+    if (a.length < 6) { $('newPwMsg').textContent = '6자 이상으로 정해 주세요.'; return; }
+    if (a !== b) { $('newPwMsg').textContent = '두 비밀번호가 서로 달라요.'; return; }
+    $('btnSaveNewPw').disabled = true;
+    try {
+      const t = await token();
+      const res = await fetch(`${API}/auth/v1/user`, {
+        method: 'PUT',
+        headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: a }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = String(data.msg || data.message || data.error_code || '');
+        $('newPwMsg').textContent = /same|different/i.test(msg) ? '예전과 다른 비밀번호로 정해 주세요.'
+          : /reauth/i.test(msg) ? '링크가 오래됐어요. 비밀번호 찾기를 다시 해 주세요.'
+          : '바꾸지 못했어요. 비밀번호 찾기를 다시 해 주세요.';
+        return;
+      }
+      if (data.email) {
+        session.email = data.email;
+        writeJSON(SESSION_KEY, session);
+        try { localStorage.setItem(LAST_EMAIL_KEY, data.email); } catch (e) { /* ignore */ }
+      }
+      $('newPw1').value = '';
+      $('newPw2').value = '';
+      $('dlgNewPw').close();
+      toast('🔑 비밀번호를 바꿨어요! 홈 화면 앱에서도 새 비밀번호로 로그인하면 돼요.');
+      sync();
+    } catch (e) {
+      $('newPwMsg').textContent = '인터넷 연결을 확인해 주세요.';
+    } finally {
+      $('btnSaveNewPw').disabled = false;
+    }
+  });
 
   async function signupCall(email, password, code) {
     const res = await fetch(`${API}/functions/v1/signup`, {
@@ -309,7 +408,7 @@
         }
       }
       setSession(await authCall('token?grant_type=password', { email, password: pw }));
-      try { localStorage.setItem('en-notebook-seen', '1'); } catch (e) { /* ignore */ }
+      try { localStorage.setItem('en-notebook-seen', '1'); localStorage.setItem(LAST_EMAIL_KEY, email); } catch (e) { /* ignore */ }
       $('signupCode').value = '';
       $('signupPw2').value = '';
       $('loginPw').value = '';
@@ -1368,6 +1467,8 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(); });
 
   $('headMascot').append(mascot());
+  handleRecoveryLink();
+  window.addEventListener('hashchange', handleRecoveryLink);
   // 처음 온 사람(로그인 기록·카드 없음)에게 도움말을 한 번 자동으로 보여 준다
   if (!readJSON(HELP_KEY, null) && !session && !cards.length) setTimeout(openHelp, 400);
   purgeOldTrash();
