@@ -420,6 +420,62 @@ button.today-chip { border: 0; cursor: pointer; }
 .ex-list.single { list-style: none; padding-left: 0; }
 .rev-a { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
+/* 🔊 눌렀다는 표시: 누르는 순간 톡 튀고, 소리가 나는 동안 물결처럼 깜빡 */
+.speak-btn, .pron-btn { position: relative; transition: transform .1s, background .15s, color .15s; }
+.speak-btn.tap, .pron-btn.tap { animation: tapPop .25s ease-out; }
+.speak-btn.speaking { background: var(--primary); color: var(--on-primary); }
+.speak-btn.speaking::after, .pron-btn.speaking::after {
+  content: ""; position: absolute; inset: -4px; border-radius: inherit;
+  border: 2px solid var(--primary); animation: speakWave 1s ease-out infinite; pointer-events: none;
+}
+.pron-btn.slow.speaking { background: var(--primary); color: var(--on-primary); }
+@keyframes tapPop { 0% { transform: scale(1); } 40% { transform: scale(.85); } 100% { transform: scale(1); } }
+@keyframes speakWave { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { .speak-btn.tap, .pron-btn.tap, .speak-btn.speaking::after, .pron-btn.speaking::after { animation: none; } }
+
+/* 상단: 좁은 폰에서는 제목·버튼을 조금 작게 (겹치지 않게) */
+.top-row { gap: 6px; }
+.hello { flex: 1; min-width: 0; }
+@media (max-width: 440px) {
+  .head-mascot { width: 36px; }
+  .hello { gap: 7px; }
+  h1 { font-size: 20px; }
+  .greet { font-size: 12px; }
+  .top-right { gap: 4px; }
+  .grammar-btn { padding: 4px 8px; font-size: 12px; }
+  .help-btn { width: 26px; height: 26px; font-size: 12px; }
+}
+@media (max-width: 370px) {
+  .head-mascot { width: 30px; }
+  h1 { font-size: 17px; }
+  .greet { display: none; }
+  .grammar-btn { padding: 3px 6px; font-size: 11px; }
+}
+
+/* ---------- 📖 표현 사전 ---------- */
+.dict-btn { background: var(--word-bg); color: var(--primary); }
+.add-src { margin: 0 0 10px; }
+.add-src .btn { padding: 11px 8px; font-size: 15px; }
+#dlgDict .tabs { padding-bottom: 10px; }
+.d-list { display: grid; gap: 10px; align-content: start; }
+.d-item { background: var(--card); border: 2px solid var(--line); border-radius: 18px; box-shadow: 0 3px 0 var(--line); }
+.d-head { display: flex; gap: 8px; align-items: flex-start; padding: 12px 12px 12px 14px; cursor: pointer; list-style: none; }
+.d-head::-webkit-details-marker { display: none; }
+.d-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.d-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.d-expr { font-size: 17px; font-weight: 800; word-break: break-word; }
+.d-mean { font-size: 14px; color: var(--text); }
+.d-wrong { font-size: 13px; color: var(--bad-dark); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.d-btns { display: flex; gap: 6px; flex: none; align-items: center; }
+.d-star { border: 0; width: 36px; height: 36px; border-radius: 50%; font-size: 17px; background: var(--idiom-bg); box-shadow: 0 2px 0 var(--sun-dark); }
+.d-star.on { background: var(--phr-bg); box-shadow: none; }
+.d-star.tap { animation: tapPop .3s ease-out; }
+.d-body { padding: 0 14px 12px; display: grid; gap: 6px; border-top: 1.5px dashed var(--line); padding-top: 10px; margin: 0 2px; }
+.d-item.no-body .d-body { display: none; }
+.d-note { margin: 0; font-size: 13px; background: var(--idiom-bg); border-radius: 10px; padding: 8px 10px; }
+.d-reg { margin: 0; font-size: 12px; color: var(--sub); }
+.d-all { background: var(--idiom-bg); color: var(--idiom); box-shadow: 0 3px 0 var(--sun-dark); }
+
 /* ---------- 🎙️ 말하기 복습 ---------- */
 .mode-pick { margin: auto 0; display: grid; gap: 12px; }
 .mode-btn { display: grid; gap: 4px; text-align: left; border: 2px solid var(--line); background: var(--card); border-radius: 20px; padding: 16px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 0 var(--line); }

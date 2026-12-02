@@ -39,7 +39,7 @@
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
   const TYPE_EMOJI = { '단어': '📘', '숙어': '🧩', '구동사': '🚀', '슬랭·줄임말': '😎', '직역투 교정': '🔧' };
-  const SOURCE_EMOJI = { '채팅': '💬', '말해보카': '📗', '음성': '🎙️', '읽기': '📰' };
+  const SOURCE_EMOJI = { '채팅': '💬', '말해보카': '📗', '음성': '🎙️', '읽기': '📰', '사전': '📖', '일기': '📔', '작문': '✍️' };
 
   const $ = (id) => document.getElementById(id);
   const mascot = () => $('tplMascot').content.firstElementChild.cloneNode(true);
@@ -574,7 +574,7 @@
     chip.textContent = !alive.length ? '' : due ? `🔥 오늘 복습 ${due}장 남았어요` : '🎉 오늘 복습 끝!';
 
     if (!shown.length) {
-      let msg = '아직 표현이 없어요.\n아래 ＋ 넣기로 첫 카드를 만들어 봐요!';
+      let msg = '아직 표현이 없어요.\n위의 📖 사전에서 ⭐로 담거나, 아래 ＋ 넣기로 만들어 봐요!';
       if (alive.length) msg = '찾는 표현이 없어요.';
       else if (CLOUD && !session) msg = '반가워요! 위의 🔒 로그인 · 회원가입을 눌러 주세요.\n처음이면 초대 코드로 가입할 수 있어요.';
       const box = el('div', 'empty');
@@ -624,7 +624,20 @@
   let slowSpeech = readJSON(SLOW_KEY, false) === true;
   // 괄호 안 한국어 설명은 빼고 영어만 읽는다
   const speakable = (t) => String(t || '').replace(/\([^)]*[가-힣][^)]*\)/g, ' ').replace(/[가-힣]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
-  function speak(text, rate) {
+  // 소리가 나는 동안 누른 버튼에 "재생 중" 표시 (speaking 클래스)
+  let speakingBtn = null;
+  let speakTimer = null;
+  function markSpeaking(btn, on) {
+    if (on) {
+      if (speakingBtn && speakingBtn !== btn) speakingBtn.classList.remove('speaking');
+      speakingBtn = btn;
+      if (btn) { btn.classList.remove('tap'); void btn.offsetWidth; btn.classList.add('speaking', 'tap'); }
+    } else if (btn) {
+      btn.classList.remove('speaking');
+      if (speakingBtn === btn) speakingBtn = null;
+    }
+  }
+  function speak(text, rate, btn) {
     const t = speakable(text);
     if (!TTS || !t) return false;
     try {
@@ -634,16 +647,29 @@
       const v = bestVoice();
       if (v) u.voice = v;
       u.rate = rate || (slowSpeech ? 0.7 : 1);
+      markSpeaking(btn, true);
+      const started = Date.now();
+      // 아주 짧은 단어여도 눌렀다는 표시가 보이게 최소 0.6초는 유지
+      const stop = () => {
+        clearTimeout(speakTimer);
+        setTimeout(() => markSpeaking(btn, false), Math.max(0, 600 - (Date.now() - started)));
+      };
+      u.onend = stop;
+      u.onerror = stop;
+      // 일부 폰은 끝 신호를 안 보내서, 글 길이만큼 지나면 표시를 끈다
+      clearTimeout(speakTimer);
+      speakTimer = setTimeout(stop, Math.min(15000, 1200 + t.length * 90 / (u.rate || 1)));
+      if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) { /* ignore */ } }
       speechSynthesis.speak(u);
       return true;
-    } catch (e) { return false; }
+    } catch (e) { markSpeaking(btn, false); return false; }
   }
   function speakBtn(text, label) {
     const b = el('button', 'speak-btn', label || '🔊');
     b.type = 'button';
     b.setAttribute('aria-label', '발음 듣기');
     b.hidden = !TTS || !speakable(text);
-    b.addEventListener('click', (e) => { e.stopPropagation(); speak(text); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); speak(text, 0, b); });
     return b;
   }
   // 발음기호: 처음 한 번만 서버(Gemini)에 물어보고 카드에 저장해 두고 재사용
@@ -680,8 +706,8 @@
     const normal = el('button', 'pron-btn', '🔊 듣기');
     const slow = el('button', 'pron-btn slow', '🐢 천천히');
     normal.type = slow.type = 'button';
-    normal.addEventListener('click', () => speak(c.expr, 1));
-    slow.addEventListener('click', () => speak(c.expr, 0.65));
+    normal.addEventListener('click', () => speak(c.expr, 1, normal));
+    slow.addEventListener('click', () => speak(c.expr, 0.65, slow));
     if (TTS) row.append(normal, slow);
     const ipa = el('div', 'pron-ipa', c.ipa || (CLOUD && session ? '발음기호 불러오는 중…' : ''));
     if (!c.ipa) ipa.classList.add('muted');
@@ -1079,11 +1105,12 @@
       box.append(r);
     }
     const a = el('div', 'rev-a pop');
-    a.append(el('span', '', c.expr), speakBtn(c.expr));
+    const ansBtn = speakBtn(c.expr);
+    a.append(el('span', '', c.expr), ansBtn);
     box.append(a);
     if (c.ipa) box.append(el('div', 'pron-ipa rev-ipa', c.ipa));
     box.append(fieldsView(c, ['sentence', 'meaning', 'example', 'register']));
-    speak(c.expr); // 정답을 보면 바로 발음을 들려준다
+    speak(c.expr, 0, ansBtn); // 정답을 보면 바로 발음을 들려준다
     act.replaceChildren();
     const no = el('button', 'btn bad', '몰랐어요');
     const yes = el('button', 'btn good', '알았어요!');
@@ -1577,6 +1604,152 @@
       $('noteMsg').textContent = '삭제하지 못했어요. 인터넷 연결을 확인해 주세요.';
     }
   });
+
+  // ---------- 📖 표현 사전 (공용, 누구나 봄) → ⭐ 담으면 내 카드 ----------
+  const DICT = Array.isArray(window.DICT) ? window.DICT : [];
+  const DICT_META = new Map((Array.isArray(window.DICT_CATS) ? window.DICT_CATS : []).map((c) => [c.name, c]));
+  let dCat = '전체';
+  let dQuery = '';
+  const myKey = () => new Set(live().map((c) => norm(c.expr)));
+
+  // 사전 표현 하나를 내 카드로 복사 (이미 있으면 그대로, 휴지통에 있으면 꺼냄)
+  function addFromDict(d) {
+    const k = norm(d.expr);
+    const old = cards.find((c) => norm(c.expr) === k);
+    if (old && !old.deleted) return 'exists';
+    if (old && old.deleted) { old.deleted = ''; touch(old); return 'restored'; }
+    if (cards.length >= MAX_CARDS) return 'full';
+    const c = sanitizeCard({ expr: d.expr, type: d.type, source: '사전', meaning: d.meaning, example: d.example, note: d.note, register: d.register, mine: d.mine });
+    if (!c) return 'bad';
+    cards.push(c);
+    touch(c);
+    return 'added';
+  }
+
+  function renderDictNav() {
+    const nav = $('dCats');
+    nav.replaceChildren();
+    if (dCat !== '전체' && !dQuery.trim()) {
+      const back = el('button', 'tab', '← 목차');
+      back.type = 'button';
+      back.addEventListener('click', () => { dCat = '전체'; renderDictNav(); renderDict(); });
+      const meta = DICT_META.get(dCat);
+      nav.append(back, el('span', 'g-crumb', `${meta ? meta.emoji + ' ' : ''}${dCat}`));
+    } else {
+      const total = DICT.length;
+      const mine = myKey();
+      const got = DICT.filter((d) => mine.has(norm(d.expr))).length;
+      nav.append(el('span', 'g-crumb muted', `${total}개 표현 · 내 카드에 ${got}개 담음 · ⭐를 누르면 복습에 나와요`));
+    }
+  }
+  function dictItem(d, mine) {
+    const item = el('details', 'd-item');
+    const has = mine.has(norm(d.expr));
+    const sum = el('summary', 'd-head');
+    const main = el('div', 'd-main');
+    const top = el('div', 'd-top');
+    top.append(el('b', 'd-expr', d.expr));
+    if (d.type) top.append(badge(d.type));
+    main.append(top, el('div', 'd-mean', d.meaning));
+    if (d.mine) main.append(el('div', 'd-wrong', `✕ ${d.mine}`));
+    const star = el('button', 'd-star' + (has ? ' on' : ''), has ? '✅' : '⭐');
+    star.type = 'button';
+    star.setAttribute('aria-label', has ? '내 카드에 있음' : '내 카드에 담기');
+    star.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (star.classList.contains('on')) { toast('이미 내 카드에 있어요'); return; }
+      const r = addFromDict(d);
+      if (r === 'added' || r === 'restored') {
+        star.classList.add('on', 'tap');
+        star.textContent = '✅';
+        toast(`⭐ "${d.expr}" 담았어요! 복습에 나와요`);
+        renderDictNav();
+      } else if (r === 'exists') { star.classList.add('on'); star.textContent = '✅'; }
+      else if (r === 'full') toast('카드가 너무 많아요');
+    });
+    const sp = speakBtn(d.expr.split(' / ')[0].replace(/~/g, ''));
+    sp.addEventListener('click', (e) => e.preventDefault());
+    const btns = el('div', 'd-btns');
+    btns.append(sp, star);
+    sum.append(main, btns);
+    item.append(sum);
+    // 펼치면: 예문 전체 (줄마다 🔊) + 비교·메모
+    const body = el('div', 'd-body');
+    const exs = (d.example || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    if (exs.length) {
+      const ul = el('ul', 'ex-list');
+      for (const x of exs) { const li = el('li'); li.append(el('span', '', x), speakBtn(x)); ul.append(li); }
+      body.append(ul);
+    }
+    if (d.note) body.append(el('p', 'd-note', `📝 ${d.note}`));
+    if (d.register && d.register !== '일상') body.append(el('p', 'd-reg', `격식도: ${d.register}`));
+    item.append(body);
+    if (!exs.length && !d.note) item.classList.add('no-body');
+    return item;
+  }
+  function renderDict() {
+    const list = $('dList');
+    list.replaceChildren();
+    const q = norm(dQuery);
+    const mine = myKey();
+    if (dCat === '전체' && !q) {
+      // 목차
+      const grid = el('div', 'g-toc');
+      for (const [name, meta] of DICT_META) {
+        const items = DICT.filter((d) => d.cat === name);
+        if (!items.length) continue;
+        const got = items.filter((d) => mine.has(norm(d.expr))).length;
+        const b = el('button', 'g-tile');
+        b.type = 'button';
+        b.append(el('span', 'g-tile-emoji', meta.emoji), el('b', '', name), el('span', 'g-tile-desc', meta.desc), el('span', 'g-tile-n', got ? `${got}/${items.length}` : `${items.length}`));
+        b.addEventListener('click', () => { dCat = name; renderDictNav(); renderDict(); list.scrollTop = 0; });
+        grid.append(b);
+      }
+      list.append(grid);
+      return;
+    }
+    const items = DICT.filter((d) => (q ? norm([d.expr, d.meaning, d.mine, d.example, d.note].join(' ')).includes(q) : d.cat === dCat));
+    if (!items.length) {
+      const box = el('div', 'empty');
+      box.append(mascot(), el('p', '', '찾는 표현이 없어요.\n없는 표현은 ＋ 넣기로 직접 넣어 주세요.'));
+      list.append(box);
+      return;
+    }
+    if (q) list.append(el('p', 'note', `"${dQuery.trim()}" 검색 결과 ${items.length}개`));
+    else {
+      const left = items.filter((d) => !mine.has(norm(d.expr)));
+      if (left.length) {
+        const all = el('button', 'btn d-all', `⭐ 이 분류 전부 담기 (${left.length}개)`);
+        all.type = 'button';
+        all.addEventListener('click', () => {
+          if (!confirm(`"${dCat}" 표현 ${left.length}개를 모두 내 카드에 담을까요?`)) return;
+          let n = 0;
+          for (const d of left) { const r = addFromDict(d); if (r === 'added' || r === 'restored') n++; }
+          toast(`⭐ ${n}개 담았어요! 복습에 나와요`);
+          renderDictNav();
+          renderDict();
+        });
+        list.append(all);
+      }
+    }
+    let last = null;
+    for (const d of items) {
+      if (q && d.cat !== last) { list.append(el('h3', 'g-cat', `${(DICT_META.get(d.cat) || {}).emoji || ''} ${d.cat}`)); last = d.cat; }
+      list.append(dictItem(d, mine));
+    }
+  }
+  function openDict(cat) {
+    dQuery = '';
+    $('dSearch').value = '';
+    dCat = cat || '전체';
+    renderDictNav();
+    renderDict();
+    if (!$('dlgDict').open) $('dlgDict').showModal();
+  }
+  $('btnDict').addEventListener('click', () => openDict());
+  $('btnDictFromAdd').addEventListener('click', () => { $('dlgAdd').close(); openDict(); });
+  $('dSearch').addEventListener('input', (e) => { dQuery = e.target.value; renderDictNav(); renderDict(); });
 
   // ---------- 📈 내 기록 · 주간 리포트 (토큰 0, 내 데이터만 계산) ----------
   const DAY = 86400000;

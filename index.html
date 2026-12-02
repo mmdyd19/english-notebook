@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=20">
 <title>내 영어 표현장</title>
 </head>
 <body>
@@ -42,6 +42,7 @@
     </div>
     <div class="top-right">
       <button id="btnHelp" class="help-btn" type="button" aria-label="도움말">❓</button>
+      <button id="btnDict" class="grammar-btn dict-btn" type="button">📖 사전</button>
       <button id="btnGrammar" class="grammar-btn" type="button">📚 기초</button>
     </div>
   </div>
@@ -66,7 +67,10 @@
 <!-- 붙여넣기 -->
 <dialog id="dlgAdd" class="sheet" data-kb="lift">
   <div class="sheet-head"><h2>표현 넣기</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
-  <a class="btn gpt-btn js-gpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">🤖 ChatGPT 도우미 열기</a>
+  <div class="row add-src">
+    <button id="btnDictFromAdd" class="btn" type="button">📖 사전에서 고르기</button>
+    <a class="btn gpt-btn js-gpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">🤖 ChatGPT</a>
+  </div>
   <p class="note"><b>그냥 글</b>(채팅, 문장, 단어)은 붙여 넣고 <b>✨ AI로 카드 만들기</b> → 직역·의역·예문까지 채워 줘요.<br><b>ChatGPT 결과</b>는 <b>정리된 형식 저장</b>을 누르면 그대로 들어가요.</p>
   <textarea id="pasteBox" rows="8" maxlength="8000" placeholder="여기를 길게 눌러 붙여넣기&#10;&#10;예) ngl that movie was mid lol&#10;예) 표현: fall through / 뜻·뉘앙스: 무산되다"></textarea>
   <button id="btnInbox" class="btn primary mt" type="button">✨ AI로 카드 만들기 (무료)</button>
@@ -89,6 +93,14 @@
     <button id="btnEditCancel" class="btn" type="button">취소</button>
     <button id="btnEditSave" class="btn primary" type="button">저장</button>
   </div>
+</dialog>
+
+<!-- 표현 사전 -->
+<dialog id="dlgDict" class="sheet full" data-kb="fill">
+  <div class="sheet-head"><h2>📖 표현 사전</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
+  <input id="dSearch" class="search" type="search" placeholder="검색 (예: 커피, ghost, 핸드폰)" autocomplete="off">
+  <nav id="dCats" class="tabs" aria-label="분류"></nav>
+  <div id="dList" class="diary-scroll d-list"></div>
 </dialog>
 
 <!-- 기초 노트 -->
@@ -291,11 +303,15 @@
   <p id="newPwMsg" class="note"></p>
 </dialog>
 
-<script src="config.js?v=18"></script>
-<script src="grammar/1-basics.js?v=18"></script>
-<script src="grammar/2-verbs.js?v=18"></script>
-<script src="grammar/3-sentences.js?v=18"></script>
-<script src="grammar/4-more.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="config.js?v=20"></script>
+<script src="grammar/1-basics.js?v=20"></script>
+<script src="grammar/2-verbs.js?v=20"></script>
+<script src="grammar/3-sentences.js?v=20"></script>
+<script src="grammar/4-more.js?v=20"></script>
+<script src="dict/1-situations.js?v=20"></script>
+<script src="dict/2-slang.js?v=20"></script>
+<script src="dict/3-phrasal.js?v=20"></script>
+<script src="dict/4-konglish.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>
