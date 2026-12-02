@@ -1607,7 +1607,17 @@
 
   // ---------- 📖 표현 사전 (공용, 누구나 봄) → ⭐ 담으면 내 카드 ----------
   const DICT = Array.isArray(window.DICT) ? window.DICT : [];
-  const DICT_META = new Map((Array.isArray(window.DICT_CATS) ? window.DICT_CATS : []).map((c) => [c.name, c]));
+  // 목차 순서: 상황별 → 대화 → 표현 묶음 (목록에 없는 새 분류는 맨 뒤)
+  const DICT_ORDER = ['카페·식당', '쇼핑', '여행', '병원·약국', '전화 영어', '회사', '데이트·친구', '스몰토크·날씨', '집·일상생활',
+    '맞장구·감정', '채팅 슬랭', '관용구', '구동사', '기본 동사 활용', '콩글리시'];
+  const DICT_META = new Map((Array.isArray(window.DICT_CATS) ? window.DICT_CATS : [])
+    .slice()
+    .sort((a, b) => {
+      const ia = DICT_ORDER.indexOf(a.name);
+      const ib = DICT_ORDER.indexOf(b.name);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    })
+    .map((c) => [c.name, c]));
   let dCat = '전체';
   let dQuery = '';
   const myKey = () => new Set(live().map((c) => norm(c.expr)));
