@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <title>내 영어 표현장</title>
 </head>
 <body>
@@ -47,7 +47,7 @@
   </div>
   <div class="chips">
     <span id="count" class="count"></span>
-    <span id="todayChip" class="today-chip"></span>
+    <button id="todayChip" class="today-chip" type="button" aria-label="내 기록 보기"></button>
     <button id="syncStatus" class="sync" type="button"></button>
   </div>
   <input id="search" class="search" type="search" placeholder="검색 (영어·한글)" autocomplete="off">
@@ -121,6 +121,12 @@
     <button id="btnNoteSave" class="btn primary" type="button">저장</button>
   </div>
   <p id="noteMsg" class="note"></p>
+</dialog>
+
+<!-- 내 기록 · 주간 리포트 -->
+<dialog id="dlgStats" class="sheet full">
+  <div class="sheet-head"><h2 id="statsTitle">📈 내 기록</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
+  <div id="statsBody" class="diary-scroll"></div>
 </dialog>
 
 <!-- 도움말 -->
@@ -223,6 +229,7 @@
   <div class="sheet-head"><h2>계정 · 백업</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <p id="accountInfo" class="note"></p>
   <div class="col">
+    <button id="btnStats" class="btn" type="button">📈 내 기록</button>
     <button id="btnTrash" class="btn" type="button">🗑️ 휴지통</button>
     <button id="btnExport" class="btn" type="button">백업 파일 저장</button>
     <label class="btn file">백업 파일 불러오기<input id="fileImport" type="file" accept="application/json,.json"></label>
@@ -284,11 +291,11 @@
   <p id="newPwMsg" class="note"></p>
 </dialog>
 
-<script src="config.js?v=16"></script>
-<script src="grammar/1-basics.js?v=16"></script>
-<script src="grammar/2-verbs.js?v=16"></script>
-<script src="grammar/3-sentences.js?v=16"></script>
-<script src="grammar/4-more.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=17"></script>
+<script src="grammar/1-basics.js?v=17"></script>
+<script src="grammar/2-verbs.js?v=17"></script>
+<script src="grammar/3-sentences.js?v=17"></script>
+<script src="grammar/4-more.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

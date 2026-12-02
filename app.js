@@ -21,7 +21,7 @@
   // 앱 필드 ↔ DB 컬럼
   const COLS = {
     expr: 'expr', type: 'ctype', source: 'source', sentence: 'sentence', literal: 'lit', natural: 'nat',
-    meaning: 'meaning', register: 'formality', mine: 'mine', example: 'example', note: 'note',
+    meaning: 'meaning', register: 'formality', mine: 'mine', example: 'example', note: 'note', ipa: 'ipa',
     created: 'created', due: 'due', level: 'level', used: 'used', id: 'id',
   };
   const KEY_ALIASES = {
@@ -31,6 +31,7 @@
     '다른 예문': 'example', '추가 예문': 'example', '예문들': 'example',
     '비교·메모': 'note', '비교/메모': 'note', '비교': 'note', '차이': 'note', '차이점': 'note', '메모': 'note',
     '참고': 'note', '헷갈리는 표현': 'note', '비슷한 표현과 차이': 'note',
+    '발음': 'ipa', '발음기호': 'ipa', 'IPA': 'ipa', '발음 기호': 'ipa',
   };
   const MAX_TEXT = 2000;
   const MAX_CARDS = 5000;
@@ -89,6 +90,7 @@
     out.due = validDate(c.due) || today();
     out.level = Number.isInteger(c.level) && c.level >= 0 && c.level < INTERVALS.length ? c.level : 0;
     out.used = c.used === true;
+    out.ipa = clean(c.ipa).slice(0, 300);
     // 휴지통: 지운 시각 (ISO). 비어 있으면 살아 있는 카드
     out.deleted = typeof c.deleted === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:?\d{2})?$/.test(c.deleted) ? c.deleted : '';
     return out;
@@ -116,6 +118,8 @@
   function toRow(c) {
     const r = {};
     for (const [k, col] of Object.entries(COLS)) r[col] = c[k];
+    // 발음기호는 서버가 채우므로, 비어 있으면 보내지 않는다 (서버 값을 지우지 않게)
+    if (!c.ipa) delete r.ipa;
     r.deleted_at = c.deleted || null;
     r.updated_at = new Date().toISOString();
     return r;
@@ -182,6 +186,7 @@
 
   let syncTimer = null;
   let syncing = false;
+  let prefetchedIpa = false;
   function scheduleSync() {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(sync, 600);
@@ -200,6 +205,8 @@
           await rest('POST', '?on_conflict=id', [toRow(op.card)], { Prefer: 'resolution=merge-duplicates,return=minimal' });
         } else if (op.op === 'delete' && UUID_RE.test(op.id)) {
           await rest('DELETE', `?id=eq.${op.id}`);
+        } else if (op.op === 'log' && op.row && UUID_RE.test(op.row.id)) {
+          await rest('POST', '?on_conflict=id', [op.row], { Prefer: 'resolution=ignore-duplicates,return=minimal' }, 'review_log');
         }
         // 보내는 사이에 같은 카드가 또 바뀌면 새 작업이 뒤에 붙어 있으므로, 보낸 그 작업만 정확히 뺀다
         pending = pending.filter((p) => p !== op);
@@ -219,6 +226,12 @@
         renderList();
       }
       setStatus('ok');
+      // 발음기호가 없는 카드는 뒤에서 미리 채워 둔다 (30장에 요청 1번, 한 번 채우면 저장)
+      if (!prefetchedIpa) {
+        prefetchedIpa = true;
+        const need = live().filter((c) => !c.ipa).slice(0, 30);
+        if (need.length) setTimeout(() => { ensureIpa(need).catch(() => {}); }, 1500);
+      }
     } catch (e) {
       setStatus(session ? 'error' : 'login');
     } finally {
@@ -589,6 +602,95 @@
     }
   }
 
+  // ---------- 🔊 발음 (폰에 들어 있는 음성 기능 — 토큰·비용 0) ----------
+  const TTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  let enVoices = [];
+  function loadVoices() {
+    try {
+      const all = speechSynthesis.getVoices();
+      enVoices = all.filter((v) => /^en[-_]US/i.test(v.lang));
+      if (!enVoices.length) enVoices = all.filter((v) => /^en/i.test(v.lang));
+    } catch (e) { enVoices = []; }
+  }
+  if (TTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { /* ignore */ } }
+  function bestVoice() {
+    for (const name of ['Samantha', 'Ava', 'Allison', 'Google US English', 'Aria', 'Jenny', 'Zira']) {
+      const v = enVoices.find((x) => x.name.includes(name));
+      if (v) return v;
+    }
+    return enVoices[0] || null;
+  }
+  const SLOW_KEY = 'en-notebook-slow';
+  let slowSpeech = readJSON(SLOW_KEY, false) === true;
+  // 괄호 안 한국어 설명은 빼고 영어만 읽는다
+  const speakable = (t) => String(t || '').replace(/\([^)]*[가-힣][^)]*\)/g, ' ').replace(/[가-힣]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 400);
+  function speak(text, rate) {
+    const t = speakable(text);
+    if (!TTS || !t) return false;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = 'en-US';
+      const v = bestVoice();
+      if (v) u.voice = v;
+      u.rate = rate || (slowSpeech ? 0.7 : 1);
+      speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function speakBtn(text, label) {
+    const b = el('button', 'speak-btn', label || '🔊');
+    b.type = 'button';
+    b.setAttribute('aria-label', '발음 듣기');
+    b.hidden = !TTS || !speakable(text);
+    b.addEventListener('click', (e) => { e.stopPropagation(); speak(text); });
+    return b;
+  }
+  // 발음기호: 처음 한 번만 서버(Gemini)에 물어보고 카드에 저장해 두고 재사용
+  const ipaAsked = new Set();
+  async function ensureIpa(list) {
+    if (!(CLOUD && session)) return [];
+    const need = list.filter((c) => c && !c.ipa && !ipaAsked.has(c.id) && !pending.some((p) => p.op === 'upsert' && p.card.id === c.id));
+    if (!need.length) return [];
+    need.forEach((c) => ipaAsked.add(c.id));
+    try {
+      const t = await token();
+      const res = await fetch(`${API}/functions/v1/ipa`, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: need.slice(0, 30).map((c) => c.id) }),
+      });
+      if (!res.ok) { need.forEach((c) => ipaAsked.delete(c.id)); return []; }
+      const data = await res.json();
+      const got = [];
+      for (const it of Array.isArray(data.items) ? data.items : []) {
+        const c = cards.find((x) => x.id === it.id);
+        if (c && typeof it.ipa === 'string') { c.ipa = clean(it.ipa).slice(0, 300); got.push(c); }
+      }
+      if (got.length) saveLocal();
+      return got;
+    } catch (e) {
+      need.forEach((c) => ipaAsked.delete(c.id));
+      return [];
+    }
+  }
+  function pronBlock(c) {
+    const box = el('div', 'pron');
+    const row = el('div', 'pron-row');
+    const normal = el('button', 'pron-btn', '🔊 듣기');
+    const slow = el('button', 'pron-btn slow', '🐢 천천히');
+    normal.type = slow.type = 'button';
+    normal.addEventListener('click', () => speak(c.expr, 1));
+    slow.addEventListener('click', () => speak(c.expr, 0.65));
+    if (TTS) row.append(normal, slow);
+    const ipa = el('div', 'pron-ipa', c.ipa || (CLOUD && session ? '발음기호 불러오는 중…' : ''));
+    if (!c.ipa) ipa.classList.add('muted');
+    row.append(ipa);
+    box.append(row);
+    if (!TTS) box.append(el('p', 'note small', '이 브라우저는 소리 듣기를 지원하지 않아요.'));
+    return box;
+  }
+
   // ---------- 카드 상세 ----------
   let openId = null;
   function fieldsView(c, keys) {
@@ -599,9 +701,15 @@
       const f = el('div', 'field' + (k === 'note' ? ' field-note' : ''));
       f.append(el('div', 'field-k', k === 'note' ? '📝 비교·메모' : label));
       const lines = c[k].split('\n').map((s) => s.trim()).filter(Boolean);
-      if (k === 'example' && lines.length > 1) {
-        const ul = el('ul', 'ex-list');
-        for (const l of lines) ul.append(el('li', '', l.replace(/^[-•*]\s*|^\d+[.)]\s*/, '')));
+      if (k === 'example' || k === 'sentence') {
+        // 예문·원문은 줄마다 🔊
+        const ul = el('ul', 'ex-list' + (lines.length > 1 ? '' : ' single'));
+        for (const l of lines) {
+          const li = el('li');
+          const txt = l.replace(/^[-•*]\s*|^\d+[.)]\s*/, '');
+          li.append(el('span', '', txt), speakBtn(txt));
+          ul.append(li);
+        }
         f.append(ul);
       } else {
         f.append(el('div', 'field-v', c[k]));
@@ -621,10 +729,19 @@
     $('cardTitle').textContent = c.expr;
     const body = el('div', 'fields');
     if (c.type) { const b = el('div'); b.append(badge(c.type)); body.append(b); }
+    body.append(pronBlock(c));
     body.append(fieldsView(c, FIELDS.map(([k]) => k).filter((k) => k !== 'type')));
     $('cardBody').replaceChildren(body);
     $('cardActions').hidden = false;
     $('editActions').hidden = true;
+    if (!c.ipa) {
+      ensureIpa([c]).then((got) => {
+        // 아직 같은 카드를 보고 있고 수정 중이 아니면 다시 그린다
+        if (!(openId === c.id && $('dlgCard').open && !$('cardActions').hidden)) return;
+        if (got.length) showCardView(c);
+        else { const p = $('cardBody').querySelector('.pron-ipa'); if (p) p.textContent = ''; }
+      });
+    }
   }
   function touch(c) {
     saveLocal();
@@ -841,12 +958,63 @@
   function dueCards() { const t = today(); return live().filter((c) => c.due <= t); }
   let rq = [];
   let qi = 0;
+  let reviewMode = 'see'; // 'see' 보기 복습 | 'speak' 말하기 복습
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   $('btnReview').addEventListener('click', () => {
     rq = dueCards().sort(() => Math.random() - 0.5).slice(0, 10);
     qi = 0;
     $('dlgReview').showModal();
-    showQuestion();
+    ensureIpa(rq); // 정답 화면에 보일 발음기호를 미리 받아 둔다
+    if (!rq.length || !SR) { reviewMode = 'see'; showQuestion(); return; }
+    // 복습 방식 고르기
+    const box = $('revCard');
+    const act = $('revActions');
+    box.replaceChildren();
+    act.replaceChildren();
+    $('revProgress').textContent = '';
+    $('revBar').style.width = '0%';
+    const pick = el('div', 'mode-pick');
+    pick.append(el('p', 'rev-hint', `오늘 복습할 카드 ${rq.length}장`));
+    const see = el('button', 'mode-btn', '👀 보기 복습');
+    see.append(el('span', '', '뜻을 보고 머릿속으로 떠올리기'));
+    const say = el('button', 'mode-btn speak', '🎙️ 말하기 복습');
+    say.append(el('span', '', '뜻을 보고 소리 내 말하면 맞았는지 알려 줘요'));
+    see.type = say.type = 'button';
+    see.addEventListener('click', () => { reviewMode = 'see'; showQuestion(); });
+    say.addEventListener('click', () => { reviewMode = 'speak'; showQuestion(); });
+    pick.append(see, say);
+    box.append(pick);
   });
+
+  // 말하기 채점: 들린 문장과 정답 표현을 단어 단위로 비교
+  const words = (s) => speakable(s).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  function speechScore(heard, target) {
+    const h = words(heard);
+    const t = words(target);
+    if (!t) return 0;
+    if (h.includes(t)) return 1;
+    const tw = t.split(' ');
+    const hw = new Set(h.split(' '));
+    return tw.filter((w) => hw.has(w)).length / tw.length;
+  }
+  function listen(onDone) {
+    let rec;
+    try { rec = new SR(); } catch (e) { onDone(null, 'unsupported'); return null; }
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+    let done = false;
+    rec.onresult = (e) => {
+      done = true;
+      const alts = [];
+      for (let i = 0; i < e.results[0].length; i++) alts.push(e.results[0][i].transcript);
+      onDone(alts, null);
+    };
+    rec.onerror = (e) => { if (!done) { done = true; onDone(null, e.error || 'error'); } };
+    rec.onend = () => { if (!done) { done = true; onDone(null, 'no-speech'); } };
+    try { rec.start(); } catch (e) { onDone(null, 'error'); return null; }
+    return rec;
+  }
   function showQuestion() {
     const box = $('revCard');
     const act = $('revActions');
@@ -864,23 +1032,64 @@
     const c = rq[qi];
     $('revProgress').textContent = `${qi + 1} / ${rq.length}`;
     const isFix = c.type === '직역투 교정';
-    box.append(el('div', 'rev-hint', isFix ? '🔧 내가 쓴 어색한 문장, 자연스럽게 바꾸면?' : '💭 이 뜻을 영어로 말해 보세요'));
+    const speakMode = reviewMode === 'speak';
+    box.append(el('div', 'rev-hint', isFix ? '🔧 내가 쓴 어색한 문장, 자연스럽게 바꾸면?' : (speakMode ? '🎙️ 이 뜻을 영어로 소리 내 말해 보세요' : '💭 이 뜻을 영어로 말해 보세요')));
     box.append(el('div', 'rev-q', (isFix && c.mine) || c.natural || c.meaning || c.literal || c.expr));
     if (c.type) { const h = el('div'); h.append(badge(c.type)); box.append(h); }
-    const show = el('button', 'btn primary', '정답 보기');
+    const heardBox = el('div', 'heard');
+    heardBox.hidden = true;
+    box.append(heardBox);
+    const show = el('button', 'btn' + (speakMode ? '' : ' primary'), '정답 보기');
     show.type = 'button';
-    show.addEventListener('click', () => showAnswer(c));
-    act.append(show);
+    show.addEventListener('click', () => showAnswer(c, null));
+    if (speakMode) {
+      const mic = el('button', 'btn primary mic', '🎙️ 말하기');
+      mic.type = 'button';
+      mic.addEventListener('click', () => {
+        mic.disabled = true;
+        mic.textContent = '🎙️ 듣는 중… 말해 보세요';
+        listen((alts, err) => {
+          mic.disabled = false;
+          mic.textContent = '🎙️ 다시 말하기';
+          heardBox.hidden = false;
+          if (!alts) {
+            heardBox.textContent = err === 'not-allowed' || err === 'service-not-allowed'
+              ? '마이크 사용이 막혀 있어요. 설정에서 마이크를 허용하거나 보기 복습을 써 주세요.'
+              : '잘 안 들렸어요. 다시 말해 보세요.';
+            return;
+          }
+          const best = alts.reduce((a, b) => (speechScore(b, c.expr) > speechScore(a, c.expr) ? b : a), alts[0]);
+          const score = speechScore(best, c.expr);
+          showAnswer(c, { heard: best, score });
+        });
+      });
+      act.append(show, mic);
+    } else {
+      act.append(show);
+    }
   }
-  function showAnswer(c) {
+  function showAnswer(c, said) {
     const box = $('revCard');
     const act = $('revActions');
-    box.append(el('div', 'rev-a pop', c.expr));
+    box.querySelectorAll('.heard').forEach((h) => h.remove());
+    if (said) {
+      const v = said.score >= 0.99 ? ['ok', '⭕ 맞았어요!'] : said.score >= 0.6 ? ['near', '🔸 거의 맞았어요!'] : ['bad', '❌ 조금 달라요'];
+      const r = el('div', `heard ${v[0]}`);
+      r.append(el('b', '', v[1]), el('span', '', `들린 말: "${said.heard}"`));
+      box.append(r);
+    }
+    const a = el('div', 'rev-a pop');
+    a.append(el('span', '', c.expr), speakBtn(c.expr));
+    box.append(a);
+    if (c.ipa) box.append(el('div', 'pron-ipa rev-ipa', c.ipa));
     box.append(fieldsView(c, ['sentence', 'meaning', 'example', 'register']));
+    speak(c.expr); // 정답을 보면 바로 발음을 들려준다
     act.replaceChildren();
     const no = el('button', 'btn bad', '몰랐어요');
     const yes = el('button', 'btn good', '알았어요!');
     no.type = yes.type = 'button';
+    if (said && said.score >= 0.99) yes.classList.add('suggest');
+    if (said && said.score < 0.6) no.classList.add('suggest');
     no.addEventListener('click', () => grade(c, false));
     yes.addEventListener('click', () => grade(c, true));
     act.append(no, yes);
@@ -893,8 +1102,14 @@
       saveLocal();
       queue({ op: 'upsert', card: real });
     }
+    logReview(c.id, ok);
     qi++;
     showQuestion();
+  }
+  // 복습 기록 (주간 리포트·잔디용). 오프라인이면 모아 뒀다가 보낸다.
+  function logReview(cardId, ok) {
+    if (!CLOUD) return;
+    queue({ op: 'log', row: { id: crypto.randomUUID(), card_id: UUID_RE.test(cardId) ? cardId : null, ok: !!ok, mode: reviewMode, at: new Date().toISOString() } });
   }
 
   // ---------- 받은함 · 일기 · 작문 (entries 표) ----------
@@ -932,7 +1147,7 @@
     login: '로그인이 필요해요.',
     already: '이미 검사한 글이에요.',
   };
-  async function gradeEntry(id) {
+  async function gradeEntry(id, retried) {
     const t = await token();
     const res = await fetch(`${API}/functions/v1/grade`, {
       method: 'POST',
@@ -940,7 +1155,15 @@
       body: JSON.stringify({ id }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Object.assign(new Error(data.error || 'ai'), { code: data.error || 'ai' });
+    if (!res.ok) {
+      const code = data.error || 'ai';
+      // 구글 AI가 잠깐 바쁜 경우: 2초 쉬고 한 번 더
+      if (!retried && (code === 'ai' || code === 'quota') && res.status !== 429) {
+        await new Promise((r) => setTimeout(r, 2000));
+        return gradeEntry(id, true);
+      }
+      throw Object.assign(new Error(code), { code });
+    }
     scheduleSync(); // 새로 생긴 카드 받아오기
     return data;
   }
@@ -1288,6 +1511,15 @@
     loadMyNotes();
   });
   $('gSearch').addEventListener('input', (e) => { gQuery = e.target.value; renderGrammar(); });
+  // 다른 화면(주간 리포트 등)에서 특정 분류로 바로 열기
+  function openGrammarAt(cat) {
+    gQuery = '';
+    $('gSearch').value = '';
+    gCat = cat;
+    renderGrammarCats();
+    renderGrammar();
+    if (!$('dlgGrammar').open) $('dlgGrammar').showModal();
+  }
 
   function openNoteEditor(n) {
     editingNoteId = n ? n.id : null;
@@ -1346,6 +1578,172 @@
     }
   });
 
+  // ---------- 📈 내 기록 · 주간 리포트 (토큰 0, 내 데이터만 계산) ----------
+  const DAY = 86400000;
+  const ymd = (d) => { const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; } // 월요일
+
+  async function loadStats() {
+    const since = new Date(Date.now() - 84 * DAY);
+    since.setHours(0, 0, 0, 0);
+    let logs = [];
+    let ents = [];
+    if (CLOUD && session) {
+      try {
+        logs = await rest('GET', `?select=ok,mode,at&at=gte.${since.toISOString()}&order=at.desc&limit=5000`, null, null, 'review_log') || [];
+        ents = await rest('GET', `?select=kind,created_at,status,feedback&created_at=gte.${since.toISOString()}&order=created_at.desc&limit=1000`, null, null, 'entries') || [];
+      } catch (e) { /* 오프라인이면 있는 것만 */ }
+    }
+    // 아직 못 보낸 복습 기록도 포함
+    for (const p of pending) if (p.op === 'log' && p.row) logs.push(p.row);
+    const days = new Map(); // ymd → {rev, ok, add, ent}
+    const bump = (key, f) => { const d = days.get(key) || { rev: 0, ok: 0, add: 0, ent: 0 }; f(d); days.set(key, d); };
+    for (const l of logs) { const k = ymd(new Date(l.at)); bump(k, (d) => { d.rev++; if (l.ok) d.ok++; }); }
+    for (const c of cards) if (c.created >= ymd(since)) bump(c.created, (d) => { d.add++; });
+    for (const e of ents) if (e.kind !== 'inbox') bump(ymd(new Date(e.created_at)), (d) => { d.ent++; });
+    return { days, ents };
+  }
+  function sumRange(days, from, to) {
+    const s = { rev: 0, ok: 0, add: 0, ent: 0, active: 0 };
+    for (let t = from.getTime(); t < to.getTime(); t += DAY) {
+      const d = days.get(ymd(new Date(t)));
+      if (!d) continue;
+      s.rev += d.rev; s.ok += d.ok; s.add += d.add; s.ent += d.ent;
+      if (d.rev + d.add + d.ent > 0) s.active++;
+    }
+    return s;
+  }
+  function streakOf(days) {
+    const act = (t) => { const d = days.get(ymd(new Date(t))); return d && d.rev + d.add + d.ent > 0; };
+    let t = new Date(); t.setHours(12, 0, 0, 0); t = t.getTime();
+    if (!act(t)) t -= DAY; // 오늘 아직 안 했으면 어제부터 센다
+    let n = 0;
+    while (act(t) && n < 400) { n++; t -= DAY; }
+    return n;
+  }
+  function weakTopics(ents, from, to) {
+    const count = new Map();
+    for (const e of ents) {
+      const t = new Date(e.created_at);
+      if (t < from || t >= to || !e.feedback || !Array.isArray(e.feedback.notes)) continue;
+      for (const n of e.feedback.notes) if (n && n.topic) count.set(n.topic, (count.get(n.topic) || 0) + 1);
+    }
+    return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }
+  function statTile(label, value, sub) {
+    const t = el('div', 'stat-tile');
+    t.append(el('b', '', value), el('span', '', label));
+    if (sub) t.append(el('small', '', sub));
+    return t;
+  }
+  const diffText = (a, b) => (a === b ? '지난주와 같아요' : a > b ? `지난주보다 +${a - b} ⬆️` : `지난주보다 ${a - b} ⬇️`);
+
+  async function openStats(reportMode) {
+    const body = $('statsBody');
+    body.replaceChildren(el('p', 'note', '기록을 모으는 중…'));
+    $('statsTitle').textContent = reportMode ? '📬 지난주 리포트' : '📈 내 기록';
+    if (!$('dlgStats').open) $('dlgStats').showModal();
+    const { days, ents } = await loadStats();
+    body.replaceChildren();
+    const thisW = weekStart(new Date());
+    const lastW = new Date(thisW.getTime() - 7 * DAY);
+    const nextW = new Date(thisW.getTime() + 7 * DAY);
+    const [curFrom, curTo, prevFrom, prevTo] = reportMode ? [lastW, thisW, new Date(lastW.getTime() - 7 * DAY), lastW] : [thisW, nextW, lastW, thisW];
+
+    // 연속 기록
+    const streak = streakOf(days);
+    const hero = el('div', 'streak');
+    hero.append(el('span', 'streak-fire', streak ? '🔥' : '🌱'), el('div', '', ''));
+    hero.lastChild.append(el('b', '', streak ? `${streak}일 연속 공부 중!` : '오늘 첫 공부를 시작해 볼까요?'), el('span', '', '복습·카드 추가·일기 중 하나라도 하면 그날은 공부한 날이에요'));
+    body.append(hero);
+
+    // 잔디 (최근 12주, 월~일)
+    const grass = el('div', 'grass');
+    const start = new Date(thisW.getTime() - 11 * 7 * DAY);
+    const todayKey = ymd(new Date());
+    for (let w = 0; w < 12; w++) {
+      const col = el('div', 'grass-col');
+      for (let d = 0; d < 7; d++) {
+        const day = new Date(start.getTime() + (w * 7 + d) * DAY);
+        const key = ymd(day);
+        const v = days.get(key);
+        const n = v ? v.rev + v.add + v.ent : 0;
+        const lv = n === 0 ? 0 : n < 5 ? 1 : n < 15 ? 2 : n < 30 ? 3 : 4;
+        const cell = el('span', `g${lv}` + (key === todayKey ? ' today' : '') + (key > todayKey ? ' future' : ''));
+        cell.title = `${key} · ${n}`;
+        col.append(cell);
+      }
+      grass.append(col);
+    }
+    const gwrap = el('div', 'grass-wrap');
+    gwrap.append(el('div', 'fb-title', '🌱 최근 12주'), grass);
+    const legend = el('div', 'grass-legend');
+    legend.append(el('span', '', '적게'), ...[0, 1, 2, 3, 4].map((i) => el('span', `g${i}`)), el('span', '', '많이'));
+    gwrap.append(legend);
+    body.append(gwrap);
+
+    // 이번 주 / 지난주 요약
+    const cur = sumRange(days, curFrom, curTo);
+    const prev = sumRange(days, prevFrom, prevTo);
+    const acc = cur.rev ? Math.round((cur.ok / cur.rev) * 100) : 0;
+    const stamps = { '참 잘했어요': 0, '잘했어요': 0, '조금만 더': 0 };
+    for (const e of ents) {
+      const t = new Date(e.created_at);
+      if (t >= curFrom && t < curTo && e.feedback && stamps[e.feedback.stamp] !== undefined && e.kind !== 'inbox') stamps[e.feedback.stamp]++;
+    }
+    const wk = el('div', 'stat-week');
+    wk.append(el('div', 'fb-title', reportMode ? '📅 지난주 (월~일)' : '📅 이번 주'));
+    const tiles = el('div', 'stat-tiles');
+    tiles.append(
+      statTile('새 카드', `${cur.add}장`, diffText(cur.add, prev.add)),
+      statTile('복습', `${cur.rev}번`, cur.rev ? `정답 ${acc}%` : diffText(cur.rev, prev.rev)),
+      statTile('일기·작문', `${cur.ent}편`, `💮${stamps['참 잘했어요']} 🌸${stamps['잘했어요']} 🌱${stamps['조금만 더']}`),
+      statTile('공부한 날', `${cur.active}일`, diffText(cur.active, prev.active)),
+    );
+    wk.append(tiles);
+    body.append(wk);
+
+    // 자주 틀린 것 → 기초 노트
+    const weak = weakTopics(ents, new Date(curFrom.getTime() - (reportMode ? 0 : 21 * DAY)), curTo);
+    const wb = el('div', 'stat-weak');
+    wb.append(el('div', 'fb-title', reportMode ? '🖍️ 지난주 자주 틀린 것' : '🖍️ 최근 4주 자주 틀린 것'));
+    if (!weak.length) {
+      wb.append(el('p', 'note', '아직 데이터가 없어요. 일기를 검사받으면 빨간펜이 쌓이면서 여기에 보여요.'));
+    } else {
+      weak.forEach(([topic, n], i) => {
+        const row = el('div', 'weak-row');
+        row.append(el('span', 'weak-rank', String(i + 1)), el('b', '', topic), el('span', 'weak-n', `${n}번`));
+        if (CAT_META.has(topic)) {
+          const go = el('button', 'mini', '📚 노트 보기');
+          go.type = 'button';
+          go.addEventListener('click', () => { $('dlgStats').close(); openGrammarAt(topic); });
+          row.append(go);
+        } else if (topic === '직역투' || topic === '한국어로 씀') {
+          row.append(el('span', 'weak-tip', '🔧 직역투 카드 복습 추천'));
+        }
+        wb.append(row);
+      });
+    }
+    body.append(wb);
+  }
+  $('todayChip').addEventListener('click', () => openStats(false));
+  $('btnStats').addEventListener('click', () => { $('dlgMore').close(); openStats(false); });
+
+  // 매주 월요일(이후 처음 열 때) 지난주 리포트를 한 번 보여 준다
+  const REPORT_KEY = 'en-notebook-report-week';
+  async function maybeWeeklyReport() {
+    if (!(CLOUD && session)) return;
+    const wk = ymd(weekStart(new Date()));
+    if (readJSON(REPORT_KEY, '') === wk) return;
+    writeJSON(REPORT_KEY, wk);
+    const { days } = await loadStats();
+    const thisW = weekStart(new Date());
+    const last = sumRange(days, new Date(thisW.getTime() - 7 * DAY), thisW);
+    if (last.active === 0) return; // 지난주에 한 게 없으면 생략
+    if (document.querySelector('dialog[open]')) return; // 다른 창이 열려 있으면 방해하지 않기
+    openStats(true);
+  }
+
   // ---------- 도움말 (처음 온 사람에게 자동으로) ----------
   const GPT_GUIDE = `너는 내 영어 표현장 정리 도우미야.
 내가 보내는 것: 캡처(외국인 채팅, 말해보카 오답, 영어 음성 대화), 문장, 단어, 메모.
@@ -1361,6 +1759,7 @@
    원문 문장이 없으면 자연스러운 예시 문장을 만들어 넣어.
 
 표현:
+발음기호: (미국식 IPA · 한글 발음, 예: /hɪt ðə sæk/ · 힡 더 쌕)
 유형: 단어 / 숙어 / 구동사 / 슬랭·줄임말 / 직역투 교정 중 하나만
 출처: 채팅 / 말해보카 / 음성 / 읽기 중 하나만
 원문 문장:
@@ -1379,7 +1778,7 @@
 3. 코드블록 밖에 "오늘의 한 줄": 다음 대화에서 써 볼 표현 1개와 상황.
 
 [규칙]
-- 라벨 이름(표현, 유형, 출처, 원문 문장, 직역, 의역, 뜻·뉘앙스, 격식도, 내 원래 문장, 예문, 비교·메모)은 절대 바꾸지 말고 한국어 그대로 써.
+- 라벨 이름(표현, 발음기호, 유형, 출처, 원문 문장, 직역, 의역, 뜻·뉘앙스, 격식도, 내 원래 문장, 예문, 비교·메모)은 절대 바꾸지 말고 한국어 그대로 써.
 - 캡처 속 사람 이름, 프로필, 연락처는 적지 마.
 - 글자가 안 보이면 추측하지 말고 "판독 불가".`;
   const HELP_KEY = 'en-notebook-helped';
@@ -1475,6 +1874,7 @@
   renderTabs();
   renderList();
   sync();
+  setTimeout(() => { maybeWeeklyReport().catch(() => {}); }, 3000);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     // 새 버전이 설치되면 한 번 자동 새로고침해서 화면과 코드가 섞이지 않게 한다

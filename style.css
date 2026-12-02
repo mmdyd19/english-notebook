@@ -403,6 +403,67 @@ h1 { white-space: nowrap; }
 .find-panel h3 { margin: 0; font-size: 15px; font-weight: 800; }
 .find-panel .note { margin: 0; }
 .find-email { margin: 0; background: var(--word-bg); color: var(--primary); border-radius: 12px; padding: 10px 12px; font-weight: 800; word-break: break-all; }
+/* ---------- 🔊 발음 ---------- */
+button.today-chip { border: 0; cursor: pointer; }
+.speak-btn { flex: none; border: 0; background: var(--word-bg); color: var(--primary); width: 30px; height: 30px; border-radius: 50%; font-size: 14px; }
+.speak-btn:active { transform: scale(.92); }
+.pron { background: var(--card); border-radius: 16px; padding: 10px 12px; box-shadow: var(--shadow); }
+.pron-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pron-btn { border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 800; font-size: 14px; background: var(--primary); color: var(--on-primary); box-shadow: 0 3px 0 var(--primary-dark); }
+.pron-btn.slow { background: var(--chip); color: var(--text); box-shadow: 0 3px 0 var(--line); }
+.pron-btn:active { transform: translateY(2px); box-shadow: none; }
+.pron-ipa { font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", "Segoe UI", system-ui, sans-serif; font-size: 15px; color: var(--text); font-weight: 600; letter-spacing: .01em; }
+.pron-ipa.muted { color: var(--sub); font-weight: 500; font-size: 13px; }
+.rev-ipa { color: var(--sub); margin-top: -4px; }
+.ex-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.ex-list li > span { flex: 1; min-width: 0; }
+.ex-list.single { list-style: none; padding-left: 0; }
+.rev-a { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* ---------- 🎙️ 말하기 복습 ---------- */
+.mode-pick { margin: auto 0; display: grid; gap: 12px; }
+.mode-btn { display: grid; gap: 4px; text-align: left; border: 2px solid var(--line); background: var(--card); border-radius: 20px; padding: 16px; font-size: 18px; font-weight: 800; box-shadow: 0 4px 0 var(--line); }
+.mode-btn span { font-size: 13px; font-weight: 600; color: var(--sub); }
+.mode-btn.speak { border-color: var(--slang-bg); background: var(--slang-bg); }
+.mode-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+.heard { display: grid; gap: 2px; border-radius: 16px; padding: 10px 12px; background: var(--chip); font-size: 14px; }
+.heard b { font-size: 16px; }
+.heard.ok { background: var(--phr-bg); color: var(--phr); }
+.heard.near { background: var(--idiom-bg); color: var(--idiom); }
+.heard.bad { background: var(--slang-bg); color: var(--slang); }
+.heard span { color: var(--text); }
+.btn.suggest { outline: 3px solid var(--sun); outline-offset: 2px; }
+.btn.mic { background: var(--slang); box-shadow: 0 4px 0 var(--bad-dark); color: #fff; }
+
+/* ---------- 📈 내 기록 ---------- */
+.streak { display: flex; gap: 12px; align-items: center; background: var(--idiom-bg); border-radius: 20px; padding: 14px 16px; }
+.streak-fire { font-size: 36px; line-height: 1; }
+.streak b { display: block; font-size: 18px; font-weight: 800; }
+.streak span { font-size: 12px; color: var(--sub); }
+.grass-wrap, .stat-week, .stat-weak { display: grid; gap: 8px; background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow); }
+.grass { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.grass-col { display: grid; gap: 4px; }
+.grass span, .grass-legend span[class^="g"] { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--chip); }
+.grass span.g1, .grass-legend span.g1 { background: #b2f2d4; }
+.grass span.g2, .grass-legend span.g2 { background: #63e6be; }
+.grass span.g3, .grass-legend span.g3 { background: #20c997; }
+.grass span.g4, .grass-legend span.g4 { background: #0ca678; }
+.grass .today { outline: 2px solid var(--primary); outline-offset: 1px; }
+.grass .future { opacity: .35; }
+.grass-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: var(--sub); }
+.grass-legend span[class^="g"] { width: 12px; }
+.stat-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stat-tile { display: grid; gap: 2px; background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+.stat-tile b { font-size: 20px; font-weight: 800; color: var(--primary); }
+.stat-tile span { font-size: 13px; font-weight: 700; }
+.stat-tile small { font-size: 11px; color: var(--sub); }
+.weak-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1.5px dashed var(--line); }
+.weak-row:last-child { border-bottom: 0; }
+.weak-rank { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--bad); color: #fff; font-size: 12px; font-weight: 800; flex: none; }
+.weak-row b { flex: 1; min-width: 0; }
+.weak-n { font-size: 13px; color: var(--sub); font-weight: 700; }
+.weak-tip { font-size: 12px; color: var(--sub); }
+
 .note.small { font-size: 12px; margin: 6px 2px 0; }
 
 [hidden] { display: none !important; }
