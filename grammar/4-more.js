@@ -182,6 +182,17 @@ It's my 30th birthday.`);
   N('발음 기초', '-s / -es 발음 3가지', `[s]: 무성음(p, t, k, f) 뒤 → books, cats, stops
 [z]: 유성음·모음 뒤 → dogs, plays, cars
 [iz]: s, z, sh, ch, x, ge 소리 뒤 → buses, watches, boxes, pages`, ``);
+  N('발음 기초', 'the 발음: [더] vs [디]', `뒤 단어의 첫 "소리"가 자음이면 [ðə 더], 모음이면 [ði 디].
+a / an 을 고르는 규칙과 같은 원리 (철자가 아니라 소리 기준).
+강조할 때는 자음 앞이라도 [디]로 말하기도 한다 ("그 유명한 바로 그").`, `the book [더 북] / the apple [디 애플]
+the hour [디 아워] (h 소리 안 남)
+the university [더 유니버시티] (유 = 자음 소리)`);
+  N('발음 기초', 'a / an 한눈에 (모음 "소리" 기준)', `모음 소리 a·e·i·o·u 로 시작 → an: an apple, an egg, an idea, an orange, an umbrella
+h 가 소리 안 남 → an: an hour, an honest man
+u·eu 가 "유" 소리 → a: a university, a uniform, a euro
+o 가 "워" 소리 → a: a one-way ticket, a one-year plan
+알파벳 약자가 모음 소리(에프, 엠, 에스, 에이치…) → an: an FBI agent, an MP3, an SNS post, an X-ray`, `I need an umbrella.
+She's a university student.`);
   N('발음 기초', '-ed 발음 3가지', `[t]: 무성음(p, k, s, sh, ch, f) 뒤 → stopped, looked, washed
 [d]: 유성음·모음 뒤 → played, lived, called
 [id]: t, d 뒤 → wanted, needed, started`, ``);
