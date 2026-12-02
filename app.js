@@ -855,7 +855,7 @@
     try {
       const id = await addEntry('inbox', text);
       $('pasteBox').value = '';
-      pv.replaceChildren(el('p', 'note', '✨ AI가 카드로 정리하는 중… (20~30초)'));
+      pv.replaceChildren(el('p', 'note', '✨ AI가 카드로 정리하는 중… (5초쯤)'));
       try {
         const r = await gradeEntry(id);
         pv.replaceChildren(el('p', 'note ok', r.added ? `✅ ${r.added}개 표현을 카드로 만들었어요!` : '받은함에 넣었어요. 새로 만들 카드는 없었어요.'));
@@ -965,7 +965,7 @@
       btn.disabled = false;
       return;
     }
-    btn.textContent = '✏️ 선생님이 검사하는 중… (20~30초)';
+    btn.textContent = '✏️ 선생님이 검사하는 중… (5초쯤)';
     $('entryMsg').textContent = '';
     try {
       await gradeEntry(id);
@@ -1011,7 +1011,7 @@
       again.type = 'button';
       again.addEventListener('click', async () => {
         again.disabled = true;
-        again.textContent = '검사하는 중… (20~30초)';
+        again.textContent = '검사하는 중… (5초쯤)';
         try {
           await gradeEntry(en.id);
           await loadEntries();
