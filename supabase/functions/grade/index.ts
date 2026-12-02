@@ -5,7 +5,7 @@
 // - 결과: entries.feedback 에 저장 + 새 표현은 cards 에 추가 (본인 user_id 로만)
 
 const ALLOWED_ORIGINS = ['https://mmdyd19.github.io', 'http://localhost:8765'];
-const DAILY_LIMIT = 20;
+const DAILY_LIMIT = 200;
 const TYPES = ['단어', '숙어', '구동사', '슬랭·줄임말', '직역투 교정'];
 const STAMPS = ['참 잘했어요', '잘했어요', '조금만 더'];
 
