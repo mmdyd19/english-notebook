@@ -1850,6 +1850,41 @@
     }
   });
 
+  // ---------- ⌨️ 키보드가 올라와도 입력 칸이 안 잘리게 ----------
+  // 창(dialog)마다 data-kb 로 방식 지정: lift(키보드 위로 올리기, 기본) | fill(남은 화면 꽉 채우기) | none(그대로)
+  const vv = window.visualViewport;
+  function updateKeyboard() {
+    if (!vv) return;
+    // 키보드 등으로 가려진 아래쪽 높이 = 전체 높이 - (보이는 영역의 위치 + 높이)
+    const covered = Math.max(0, Math.round(window.innerHeight - (vv.offsetTop + vv.height)));
+    const open = covered > 80 || (vv.height < window.innerHeight - 80 && document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+    const root = document.documentElement;
+    root.style.setProperty('--kb', `${open ? covered : 0}px`);
+    root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+    root.classList.toggle('kb-open', !!open);
+  }
+  if (vv) {
+    vv.addEventListener('resize', updateKeyboard);
+    vv.addEventListener('scroll', updateKeyboard);
+    updateKeyboard();
+  }
+  // 입력 칸을 누르면 키보드가 다 올라온 뒤 그 칸을 창 가운데로
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    const dlg = t.closest('dialog');
+    if (dlg && dlg.dataset.kb === 'none') return;
+    setTimeout(() => { updateKeyboard(); try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { /* ignore */ } }, 350);
+  });
+  document.addEventListener('focusout', () => setTimeout(updateKeyboard, 150));
+  // 글이 길어지면 입력 칸이 내용만큼 늘어난다 (화면 절반까지, 그 이상은 칸 안에서 스크롤)
+  function autoGrow(ta) {
+    ta.style.height = 'auto';
+    const max = Math.round((vv ? vv.height : window.innerHeight) * 0.5);
+    ta.style.height = `${Math.min(ta.scrollHeight + 2, Math.max(max, 120))}px`;
+  }
+  document.addEventListener('input', (e) => { if (e.target && e.target.tagName === 'TEXTAREA' && !e.target.readOnly) autoGrow(e.target); });
+
   // ---------- 공통 ----------
   document.querySelectorAll('[data-close]').forEach((b) =>
     b.addEventListener('click', () => b.closest('dialog').close()));

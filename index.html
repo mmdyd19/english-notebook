@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://ofceqwunrihwykzcyqsi.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f2f5ff" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <title>내 영어 표현장</title>
 </head>
 <body>
@@ -64,7 +64,7 @@
 </footer>
 
 <!-- 붙여넣기 -->
-<dialog id="dlgAdd" class="sheet">
+<dialog id="dlgAdd" class="sheet" data-kb="lift">
   <div class="sheet-head"><h2>표현 넣기</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <a class="btn gpt-btn js-gpt" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">🤖 ChatGPT 도우미 열기</a>
   <p class="note"><b>그냥 글</b>(채팅, 문장, 단어)은 붙여 넣고 <b>✨ AI로 카드 만들기</b> → 직역·의역·예문까지 채워 줘요.<br><b>ChatGPT 결과</b>는 <b>정리된 형식 저장</b>을 누르면 그대로 들어가요.</p>
@@ -78,7 +78,7 @@
 </dialog>
 
 <!-- 카드 상세 -->
-<dialog id="dlgCard" class="sheet">
+<dialog id="dlgCard" class="sheet" data-kb="fill">
   <div class="sheet-head"><h2 id="cardTitle"></h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <div id="cardBody" class="card-body"></div>
   <div id="cardActions" class="row">
@@ -92,7 +92,7 @@
 </dialog>
 
 <!-- 기초 노트 -->
-<dialog id="dlgGrammar" class="sheet full">
+<dialog id="dlgGrammar" class="sheet full" data-kb="fill">
   <div class="sheet-head"><h2>📚 영어 기초 노트</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <input id="gSearch" class="search" type="search" placeholder="검색 (예: 동사원형, have got)" autocomplete="off">
   <nav id="gCats" class="tabs" aria-label="분류"></nav>
@@ -103,7 +103,7 @@
 </dialog>
 
 <!-- 내 노트 쓰기 -->
-<dialog id="dlgNote" class="sheet">
+<dialog id="dlgNote" class="sheet" data-kb="lift">
   <div class="sheet-head"><h2 id="noteTitle">내 노트</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <div class="edit-form">
     <label class="edit-field"><span class="field-k">분류</span>
@@ -187,7 +187,7 @@
 <div id="toast" class="toast" role="status" hidden></div>
 
 <!-- 복습 -->
-<dialog id="dlgReview" class="sheet full">
+<dialog id="dlgReview" class="sheet full" data-kb="fill">
   <div class="sheet-head"><h2>복습 <span id="revProgress" class="rev-count"></span></h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <div class="progress" aria-hidden="true"><span id="revBar"></span></div>
   <div id="revCard" class="rev-card"></div>
@@ -195,7 +195,7 @@
 </dialog>
 
 <!-- 일기장 -->
-<dialog id="dlgDiary" class="sheet full">
+<dialog id="dlgDiary" class="sheet full" data-kb="fill">
   <div class="sheet-head"><h2>📔 내 일기장</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <div class="seg" role="tablist">
     <button class="seg-btn" data-kind="diary" type="button" role="tab" aria-selected="true">영어 일기</button>
@@ -239,7 +239,7 @@
 </dialog>
 
 <!-- 로그인 -->
-<dialog id="dlgLogin" class="sheet">
+<dialog id="dlgLogin" class="sheet" data-kb="lift">
   <div class="sheet-head"><h2 id="authTitle">로그인</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <div class="seg" role="tablist">
     <button id="tabLogin" class="seg-btn" type="button" role="tab" aria-selected="true">로그인</button>
@@ -280,7 +280,7 @@
 </dialog>
 
 <!-- 새 비밀번호 정하기 (재설정 메일 링크로 들어왔을 때) -->
-<dialog id="dlgNewPw" class="sheet">
+<dialog id="dlgNewPw" class="sheet" data-kb="lift">
   <div class="sheet-head"><h2>🔑 새 비밀번호 정하기</h2><button class="x" data-close type="button" aria-label="닫기">✕</button></div>
   <p class="note">새로 쓸 비밀번호를 두 번 입력해 주세요. 6자 이상이에요.</p>
   <div class="col">
@@ -291,11 +291,11 @@
   <p id="newPwMsg" class="note"></p>
 </dialog>
 
-<script src="config.js?v=17"></script>
-<script src="grammar/1-basics.js?v=17"></script>
-<script src="grammar/2-verbs.js?v=17"></script>
-<script src="grammar/3-sentences.js?v=17"></script>
-<script src="grammar/4-more.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="config.js?v=18"></script>
+<script src="grammar/1-basics.js?v=18"></script>
+<script src="grammar/2-verbs.js?v=18"></script>
+<script src="grammar/3-sentences.js?v=18"></script>
+<script src="grammar/4-more.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
