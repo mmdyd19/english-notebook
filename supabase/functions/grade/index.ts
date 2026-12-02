@@ -26,7 +26,7 @@ const list = (v: unknown, n: number, each: number) => (Array.isArray(v) ? v.slic
 
 const CARD_SPEC = `"cards": [{
   "expr": "영어 표현",
-  "type": "단어 | 숙어 | 구동사 | 슬랭·줄임말 | 직역투 교정 중 하나",
+  "type": "단어 | 숙어 | 구동사 | 슬랭·줄임말 | 직역투 교정 중 하나 (구동사는 동사+부사/전치사 묶음만: fall through, give up. 여러 단어로 된 관용 표현·문장은 숙어)",
   "sentence": "원문 문장",
   "literal": "직역 (한국어)",
   "natural": "의역 (한국어)",
@@ -82,15 +82,29 @@ async function gemini(key: string, models: string[], system: string, userText: s
       await new Promise((r) => setTimeout(r, 2000));
       continue;
     }
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: userText }] }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
-      }),
-    });
+    // 한 모델이 12초 넘게 걸리면 끊고 다음 모델로
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 12000);
+    let res: Response;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        signal: ctl.signal,
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: userText }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
+        }),
+      });
+    } catch {
+      clearTimeout(timer);
+      allQuota = false;
+      last = `${model} 503`; // 시간 초과는 "바쁨"으로 보고 한 바퀴 더 시도 대상
+      console.error('gemini timeout', model);
+      continue;
+    }
+    clearTimeout(timer);
     if (res.status !== 429) allQuota = false;
     if (!res.ok) { last = `${model} ${res.status}`; console.error('gemini', last); continue; }
     const data = await res.json();
@@ -109,9 +123,9 @@ Deno.serve(async (req) => {
   const admin = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? admin;
   const key = Deno.env.get('GEMINI_API_KEY') ?? '';
-  // 좋은 모델부터, 바쁘면 가벼운 모델로 (GEMINI_MODEL 로 맨 앞 모델을 바꿀 수 있다)
-  const models = [...new Set([Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest',
-    'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'])];
+  // 빠른 lite 모델부터 (3초 안팎), 안 되면 flash 모델로 (GEMINI_MODEL 로 맨 앞 모델을 바꿀 수 있다)
+  const models = [...new Set([Deno.env.get('GEMINI_MODEL') || 'gemini-flash-lite-latest',
+    'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-3.8-flash'])];
   const H = { apikey: admin, Authorization: `Bearer ${admin}`, 'Content-Type': 'application/json' };
 
   // 1) 로그인 확인
