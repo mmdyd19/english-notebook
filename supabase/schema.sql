@@ -49,6 +49,27 @@ revoke all on public.cards from anon;
 revoke all on public.cards from authenticated;
 grant select, insert, update, delete on public.cards to authenticated;
 
+-- 발음기호 (서버 함수 ipa 가 처음 한 번 채우고 저장)
+alter table public.cards add column if not exists ipa text check (char_length(ipa) <= 300);
+
+-- 복습 기록 (📈 내 기록 · 주간 리포트용)
+create table if not exists public.review_log (
+  id      uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  card_id uuid,
+  ok      boolean not null,
+  mode    text not null default 'see' check (mode in ('see','speak')),
+  at      timestamptz not null default now()
+);
+create index if not exists review_log_user_at on public.review_log (user_id, at desc);
+alter table public.review_log enable row level security;
+drop policy if exists "own log select" on public.review_log;
+drop policy if exists "own log insert" on public.review_log;
+create policy "own log select" on public.review_log for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own log insert" on public.review_log for insert to authenticated with check ((select auth.uid()) = user_id);
+revoke all on public.review_log from anon, authenticated;
+grant select, insert on public.review_log to authenticated;
+
 -- 서버 함수(Edge Function: grade, signup)가 쓰는 관리자 역할 권한 (새 표 자동 권한을 꺼 두었으므로 직접 부여)
 grant select, insert, update on public.cards to service_role;
 grant select, update on public.entries to service_role;
