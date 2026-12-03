@@ -573,6 +573,17 @@
     renderList();
   });
 
+  // 홈(출석 + 오늘 할 일) / 전체(목록) 화면 — 앱을 열면 항상 홈부터
+  let view = 'home';
+  function setView(v) {
+    view = v === 'all' ? 'all' : 'home';
+    document.body.dataset.view = view;
+    for (const b of $('viewTabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    window.scrollTo(0, 0);
+  }
+  for (const b of $('viewTabs').querySelectorAll('button')) b.addEventListener('click', () => setView(b.dataset.view));
+  setView('home');
+
   function renderList() {
     const list = $('list');
     list.replaceChildren();
@@ -586,6 +597,7 @@
     $('btnSort').textContent = sortMode === 'az' ? '↕ A-Z' : '↕ 최신순';
 
     $('count').textContent = `${alive.length}개`;
+    $('allCount').textContent = alive.length ? String(alive.length) : '';
     const due = dueCards().length;
     $('dueCount').textContent = due ? String(due) : '';
     const chip = $('todayChip');
@@ -1858,6 +1870,12 @@
   function renderToday() {
     const box = $('todayCard');
     if (!box) return;
+    if (CLOUD && !session) {
+      const lg = el('div', 'tc-login');
+      lg.append(mascot('f-saechim'), el('p', '', '반가워요! 위의 🔒 로그인 · 회원가입을 눌러 주세요.\n처음이면 초대 코드로 가입할 수 있어요.'));
+      box.replaceChildren(lg);
+      return;
+    }
     const st = todayState();
     const due = dueCards().length;
     const hasCards = live().length > 0;

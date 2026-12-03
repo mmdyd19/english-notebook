@@ -553,6 +553,19 @@ html.kb-open .bar, html.kb-open .toast { display: none; }
 .sort-btn { margin-left: auto; color: var(--text); background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); }
 
 /* ---------- 🏠 오늘 할 일 ---------- */
+/* 홈 / 전체 화면 나누기 */
+.view-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px 0 0; padding: 4px;
+  background: var(--tea); border-radius: 16px; }
+.view-tabs button { border: 0; border-radius: 12px; padding: 9px 6px; background: transparent;
+  font-size: 15px; font-weight: 800; color: var(--sub); }
+.view-tabs button[aria-pressed="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.view-tabs #allCount { font-size: 12px; font-weight: 700; color: var(--sub); }
+body[data-view="home"] #search, body[data-view="home"] #tabs, body[data-view="home"] #list,
+body[data-view="home"] #btnSort, body[data-view="home"] #count, body[data-view="home"] #todayChip { display: none; }
+body[data-view="all"] #todayCard { display: none; }
+.tc-login { text-align: center; background: var(--card); border-radius: 20px; padding: 18px 14px; box-shadow: var(--shadow); }
+.tc-login .mascot { width: 90px; }
+.tc-login p { white-space: pre-line; margin: 8px 0 0; color: var(--sub); }
 .today-card { padding: 8px 16px 0; display: grid; gap: 10px; }
 .today-card:empty { display: none; }
 .tc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11px; color: var(--sub);
