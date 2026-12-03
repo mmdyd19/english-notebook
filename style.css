@@ -1,52 +1,60 @@
-/* 말랑 테마: 둥글고 통통한 버튼, 유형별 파스텔 카드, 말풍선 마스코트 '말랑이' */
+/* 밀크티 테마: 크림 바탕, 코코아 글씨, 차분한 파스텔, 새침한 원숭이 마스코트, 나눔고딕 */
 :root {
-  --bg: #f2f5ff;
+  --bg: #fbf7f1;
   --card: #ffffff;
-  --text: #22253a;
-  --sub: #6d7290;
-  --line: #e1e6f7;
-  --primary: #4c6ef5;
-  --primary-dark: #3451c7;
-  --on-primary: #ffffff;
-  --sun: #ffd43b;
-  --sun-dark: #e0a800;
-  --good: #20c997;
-  --good-dark: #12966f;
-  --bad: #ff6b6b;
-  --bad-dark: #d64545;
-  --chip: #e8ecfb;
-  --blush: #ff9eb5;
-  --shadow: 0 2px 0 #dde3f6;
+  --text: #4a3b33;
+  --sub: #8f7d70;
+  --line: #e9dfd3;
+  --primary: #4a3b33;
+  --primary-dark: #2e231d;
+  --on-primary: #fbf7f1;
+  --sun: #f1d79c;
+  --sun-dark: #cfae6a;
+  --good: #7fb08a;
+  --good-dark: #5c8e67;
+  --bad: #d98c8c;
+  --bad-dark: #b56a6a;
+  --chip: #f3ece3;
+  --blush: #e9a3a3;
+  --shadow: 0 2px 0 #ebe2d6;
+  --tea: #efe3d3;
+  --fur: #b98a68;
+  --mk-face: #f6e4d0;
+  --mk-ear: #f1c7c0;
   /* 유형별 색 (배경 / 글자) */
-  --word-bg: #e3edff;   --word: #2f63d6;
-  --idiom-bg: #fff3c4;  --idiom: #9a6400;
-  --phr-bg: #d6f5e8;    --phr: #0c8a5f;
-  --slang-bg: #ffe0ee;  --slang: #c22f6e;
-  --fix-bg: #ffe5d9;    --fix: #cc4718;
+  --word-bg: #e5edf3;   --word: #56748c;
+  --idiom-bg: #f6ecd2;  --idiom: #876628;
+  --phr-bg: #e2eee1;    --phr: #4c7752;
+  --slang-bg: #f6e2e5;  --slang: #a2586a;
+  --fix-bg: #f6e5da;    --fix: #a35e3d;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #171a26;
-    --card: #222639;
-    --text: #eef0fa;
-    --sub: #a3a8c4;
-    --line: #313752;
-    --primary: #748ffc;
-    --primary-dark: #4c6ef5;
-    --on-primary: #10142a;
-    --sun: #ffd43b;
-    --sun-dark: #b88a00;
-    --good: #38d9a9;
-    --good-dark: #179b76;
-    --bad: #ff8787;
-    --bad-dark: #c94b4b;
-    --chip: #2b3048;
-    --shadow: 0 2px 0 #12141e;
-    --word-bg: #22304f;   --word: #9dbbff;
-    --idiom-bg: #3a3218;  --idiom: #ffd66b;
-    --phr-bg: #173a2f;    --phr: #6fe0b5;
-    --slang-bg: #3d2032;  --slang: #ff9cc7;
-    --fix-bg: #3f2619;    --fix: #ffa47a;
+    --bg: #221d1b;
+    --card: #2d2725;
+    --text: #efe4d8;
+    --sub: #b9a898;
+    --line: #433a35;
+    --primary: #efe4d8;
+    --primary-dark: #bfae9c;
+    --on-primary: #221d1b;
+    --sun: #e3c98f;
+    --sun-dark: #a88d55;
+    --good: #8fc09a;
+    --good-dark: #5c8e67;
+    --bad: #e3a3a3;
+    --bad-dark: #b56a6a;
+    --chip: #3a322e;
+    --shadow: 0 2px 0 #171311;
+    --tea: #3a312c;
+    --fur: #9c7457;
+    --mk-face: #e8d3bd;
+    --mk-ear: #d9a9a1;
+    --word-bg: #2b3640;   --word: #a9c3d8;
+    --idiom-bg: #3d3524;  --idiom: #e6c98a;
+    --phr-bg: #2a3a2c;    --phr: #a3cfa9;
+    --slang-bg: #3e2a2e;  --slang: #e7a9b8;
+    --fix-bg: #3f2d24;    --fix: #e5a98b;
     color-scheme: dark;
   }
 }
@@ -55,7 +63,7 @@ html, body { margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 16px/1.5 ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+  font: 16px/1.55 "Nanum Gothic", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-text-size-adjust: 100%;
   padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
@@ -65,11 +73,15 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- 마스코트 ---------- */
 .mascot { display: block; width: 100%; height: auto; overflow: visible; }
-.m-body { fill: var(--sun); stroke: var(--sun-dark); stroke-width: 3; stroke-linejoin: round; }
-.m-eye { fill: #2a2a35; }
-.m-shine { fill: #fff; }
-.m-blush { fill: var(--blush); opacity: .75; }
-.m-mouth { fill: none; stroke: #2a2a35; stroke-width: 3.5; stroke-linecap: round; }
+.mk-fur { fill: var(--fur); stroke: var(--text); stroke-width: 2.6; stroke-linejoin: round; }
+.mk-ear { fill: var(--mk-ear); }
+.mk-fc { fill: var(--mk-face); }
+.mk-fco { fill: none; stroke: var(--text); stroke-width: 2.6; }
+.mk-puff { stroke: var(--text); stroke-width: 2; }
+.mk-e { fill: var(--text); }
+.mk-l { fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mk-bl { fill: var(--blush); opacity: .45; }
+.mk-wh { fill: #fff; }
 .head-mascot { width: 46px; flex: none; animation: bob 3s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-3px) rotate(3deg); } }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
@@ -500,10 +512,10 @@ button.today-chip { border: 0; cursor: pointer; }
 .grass { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
 .grass-col { display: grid; gap: 4px; }
 .grass span, .grass-legend span[class^="g"] { display: block; aspect-ratio: 1; border-radius: 4px; background: var(--chip); }
-.grass span.g1, .grass-legend span.g1 { background: #b2f2d4; }
-.grass span.g2, .grass-legend span.g2 { background: #63e6be; }
-.grass span.g3, .grass-legend span.g3 { background: #20c997; }
-.grass span.g4, .grass-legend span.g4 { background: #0ca678; }
+.grass span.g1, .grass-legend span.g1 { background: #eadccb; }
+.grass span.g2, .grass-legend span.g2 { background: #d6bfa4; }
+.grass span.g3, .grass-legend span.g3 { background: #b98a68; }
+.grass span.g4, .grass-legend span.g4 { background: #8a6247; }
 .grass .today { outline: 2px solid var(--primary); outline-offset: 1px; }
 .grass .future { opacity: .35; }
 .grass-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: var(--sub); }
@@ -537,6 +549,38 @@ html.kb-open dialog.sheet.full[open]:not([data-kb="none"]) {
 }
 /* 키보드가 열리면 하단 버튼 줄과 알림은 숨긴다 (키보드에 가려 겹치지 않게) */
 html.kb-open .bar, html.kb-open .toast { display: none; }
+
+.sort-btn { margin-left: auto; color: var(--text); background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); }
+
+/* ---------- 🏠 오늘 할 일 ---------- */
+.today-card { padding: 8px 16px 0; display: grid; gap: 10px; }
+.today-card:empty { display: none; }
+.tc-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 11px; color: var(--sub);
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 18px; padding: 8px 6px; cursor: pointer; }
+.tc-week i { display: block; margin: 4px auto 0; width: 24px; height: 24px; border-radius: 50%; background: var(--chip); font-style: normal; }
+.tc-week .on i { background: var(--fur); }
+.tc-week .rest i { background: var(--tea); box-shadow: inset 0 0 0 2px var(--fur); }
+.tc-week .today { color: var(--text); font-weight: 800; }
+.tc-week .today i { background: var(--card); box-shadow: inset 0 0 0 2px var(--text); }
+.tc-week .today.on i { background: var(--bad); box-shadow: none; }
+.tc-week .future i { opacity: .5; }
+.tc-streak { display: flex; justify-content: space-between; font-size: 12px; color: var(--sub); padding: 0 4px; }
+.tc-streak b { color: var(--text); }
+.tc-focus { position: relative; background: var(--tea); border-radius: 24px; padding: 16px 16px 14px; display: grid; gap: 8px; margin-top: 30px; }
+.tc-focus small { font-size: 12px; color: var(--sub); }
+.tc-focus .tc-title { font-size: 21px; font-weight: 800; line-height: 1.3; padding-right: 84px; letter-spacing: -.02em; }
+.tc-mon { position: absolute; right: 8px; top: -36px; width: 88px; border: 0; background: none; padding: 0; }
+.tc-mon .mascot { transition: transform .25s; }
+.tc-mon:active .mascot { transform: rotate(-6deg) scale(.95); }
+.tc-say { position: absolute; right: 90px; top: -28px; max-width: min(220px, 55vw); background: var(--card); border: 1.5px solid var(--line);
+  border-radius: 14px 14px 4px 14px; padding: 4px 10px; font-size: 13px; line-height: 1.4; }
+.tc-go { border: 0; background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: 16px; border-radius: 16px; padding: 12px; }
+.tc-go:active, .tc-alt:active { transform: scale(.97); }
+.tc-alts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tc-alt { border: 1.5px solid var(--line); background: var(--card); border-radius: 16px; padding: 10px 6px; font-weight: 700; font-size: 14px; color: var(--text); }
+.tc-alt.done { background: var(--slang-bg); border-color: var(--slang-bg); }
+.tc-alt.done::after { content: " · 완료"; font-weight: 400; }
+@media (min-width: 760px) { .today-card { max-width: 760px; margin: 0 auto; } }
 
 .note.small { font-size: 12px; margin: 6px 2px 0; }
 

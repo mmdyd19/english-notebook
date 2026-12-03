@@ -42,7 +42,12 @@
   const SOURCE_EMOJI = { '채팅': '💬', '말해보카': '📗', '음성': '🎙️', '읽기': '📰', '사전': '📖', '일기': '📔', '작문': '✍️' };
 
   const $ = (id) => document.getElementById(id);
-  const mascot = () => $('tplMascot').content.firstElementChild.cloneNode(true);
+  // 원숭이 마스코트. face: f-saechim(새침) f-praise(칭찬해) f-ppijim(삐짐) f-ppudeut(뿌듯) f-meong(멍)
+  const mascot = (face) => {
+    const s = $('tplMascot').content.firstElementChild.cloneNode(true);
+    if (face) s.querySelector('use').setAttribute('href', `#${face}`);
+    return s;
+  };
   const badge = (t) => {
     const b = el('span', 'badge', `${TYPE_EMOJI[t] || '🏷️'} ${t}`);
     b.dataset.t = t;
@@ -226,6 +231,7 @@
         renderList();
       }
       setStatus('ok');
+      refreshTodayStats();
       // 발음기호가 없는 카드는 뒤에서 미리 채워 둔다 (30장에 요청 1번, 한 번 채우면 저장)
       if (!prefetchedIpa) {
         prefetchedIpa = true;
@@ -556,15 +562,28 @@
     }
   }
 
+  // A-Z 정렬: 앞의 기호·물결(~)은 무시하고 알파벳 순, 같은 글자면 대소문자 무시
+  const azKey = (s) => String(s || '').replace(/^[^a-z0-9가-힣]+/i, '').toLowerCase();
+  const byAZ = (a, b) => azKey(a.expr).localeCompare(azKey(b.expr), 'en', { sensitivity: 'base', numeric: true });
+  const SORT_KEY = 'en-notebook-sort';
+  let sortMode = readJSON(SORT_KEY, 'new') === 'az' ? 'az' : 'new';
+  $('btnSort').addEventListener('click', () => {
+    sortMode = sortMode === 'az' ? 'new' : 'az';
+    writeJSON(SORT_KEY, sortMode);
+    renderList();
+  });
+
   function renderList() {
     const list = $('list');
     list.replaceChildren();
+    try { renderToday(); } catch (e) { /* 홈 카드 오류가 목록을 막지 않게 */ }
     const q = norm(query);
     const alive = live();
     const shown = alive
       .filter((c) => filter === '전체' || c.type === filter)
       .filter((c) => !q || norm([c.expr, c.meaning, c.natural, c.sentence, c.example, c.mine].join(' ')).includes(q))
-      .sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
+      .sort(sortMode === 'az' ? byAZ : (a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
+    $('btnSort').textContent = sortMode === 'az' ? '↕ A-Z' : '↕ 최신순';
 
     $('count').textContent = `${alive.length}개`;
     const due = dueCards().length;
@@ -852,7 +871,7 @@
     $('btnEmptyTrash').hidden = !items.length;
     if (!items.length) {
       const box = el('div', 'empty');
-      box.append(mascot(), el('p', '', '휴지통이 비어 있어요.'));
+      box.append(mascot('f-meong'), el('p', '', '휴지통이 비어 있어요.'));
       list.append(box);
       return;
     }
@@ -986,8 +1005,10 @@
   let qi = 0;
   let reviewMode = 'see'; // 'see' 보기 복습 | 'speak' 말하기 복습
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
-  $('btnReview').addEventListener('click', () => {
-    rq = dueCards().sort(() => Math.random() - 0.5).slice(0, 10);
+  $('btnReview').addEventListener('click', () => startReview(10));
+  // limit: 한 번에 복습할 최대 장 수 (오늘 할 일의 "5장만"은 5)
+  function startReview(limit) {
+    rq = dueCards().sort(() => Math.random() - 0.5).slice(0, limit || 10);
     qi = 0;
     $('dlgReview').showModal();
     ensureIpa(rq); // 정답 화면에 보일 발음기호를 미리 받아 둔다
@@ -1010,7 +1031,7 @@
     say.addEventListener('click', () => { reviewMode = 'speak'; showQuestion(); });
     pick.append(see, say);
     box.append(pick);
-  });
+  }
 
   // 말하기 채점: 들린 문장과 정답 표현을 단어 단위로 비교
   const words = (s) => speakable(s).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1050,9 +1071,10 @@
     if (qi >= rq.length) {
       $('revProgress').textContent = '';
       const done = el('div', 'rev-done pop');
-      done.append(mascot(), el('p', '', rq.length ? `${rq.length}장 복습 끝! 잘했어요 👏` : '오늘은 복습할 카드가 없어요.\n내일 또 만나요!'));
+      done.append(mascot(rq.length ? 'f-ppudeut' : 'f-saechim'), el('p', '', rq.length ? `${rq.length}장 끝.\n잘했네. 근데 내 덕분인 거 알지?` : '오늘은 복습할 카드가 없어.\n내일 와.'));
       box.append(done);
       renderList();
+      renderToday();
       return;
     }
     const c = rq[qi];
@@ -1130,6 +1152,7 @@
       queue({ op: 'upsert', card: real });
     }
     logReview(c.id, ok);
+    bumpToday('rev');
     qi++;
     showQuestion();
   }
@@ -1309,6 +1332,7 @@
       id = await addEntry(diaryKind, body, targets.join(' | '));
       $('entryBody').value = '';
       pickTargets();
+      bumpToday('diary');
     } catch (e) {
       $('entryMsg').textContent = '저장하지 못했어요. 인터넷 연결을 확인해 주세요.';
       btn.disabled = false;
@@ -1402,7 +1426,7 @@
       if (made.length) view.append(section('🗂️ 새로 만든 카드', el('p', 'fb-text', made.join(', '))));
       if (str(fb.praise)) {
         const bubble = el('div', 'teacher');
-        bubble.append(mascot(), el('p', 'teacher-say', str(fb.praise)));
+        bubble.append(mascot('f-ppudeut'), el('p', 'teacher-say', str(fb.praise)));
         view.append(bubble);
       }
     }
@@ -1483,7 +1507,7 @@
       .filter((n) => !q || norm([n.category, n.title, n.body, n.examples].join(' ')).includes(q));
     if (!items.length) {
       const box = el('div', 'empty');
-      box.append(mascot(), el('p', '', q ? '찾는 노트가 없어요.' : '아직 노트가 없어요.'));
+      box.append(mascot('f-meong'), el('p', '', q ? '찾는 노트가 없어요.' : '아직 노트가 없어요.'));
       list.append(box);
       return;
     }
@@ -1671,6 +1695,7 @@
       if (star.classList.contains('on')) { toast('이미 내 카드에 있어요'); return; }
       const r = addFromDict(d);
       if (r === 'added' || r === 'restored') {
+        bumpToday('dict');
         star.classList.add('on', 'tap');
         star.textContent = '✅';
         toast(`⭐ "${d.expr}" 담았어요! 복습에 나와요`);
@@ -1719,10 +1744,13 @@
       list.append(grid);
       return;
     }
-    const items = DICT.filter((d) => (q ? norm([d.expr, d.meaning, d.mine, d.example, d.note].join(' ')).includes(q) : d.cat === dCat));
+    // 분류 안에서는 A-Z, 검색 결과는 분류 순서 → 분류 안에서 A-Z
+    const catIdx = (c) => [...DICT_META.keys()].indexOf(c);
+    const items = DICT.filter((d) => (q ? norm([d.expr, d.meaning, d.mine, d.example, d.note].join(' ')).includes(q) : d.cat === dCat))
+      .sort((a, b) => (q ? catIdx(a.cat) - catIdx(b.cat) : 0) || byAZ(a, b));
     if (!items.length) {
       const box = el('div', 'empty');
-      box.append(mascot(), el('p', '', '찾는 표현이 없어요.\n없는 표현은 ＋ 넣기로 직접 넣어 주세요.'));
+      box.append(mascot('f-meong'), el('p', '', '찾는 표현이 없어요.\n없는 표현은 ＋ 넣기로 직접 넣어 주세요.'));
       list.append(box);
       return;
     }
@@ -1784,7 +1812,150 @@
     for (const l of logs) { const k = ymd(new Date(l.at)); bump(k, (d) => { d.rev++; if (l.ok) d.ok++; }); }
     for (const c of cards) if (c.created >= ymd(since)) bump(c.created, (d) => { d.add++; });
     for (const e of ents) if (e.kind !== 'inbox') bump(ymd(new Date(e.created_at)), (d) => { d.ent++; });
+    // 이 기기에서 오늘 한 것(아직 서버에 안 간 것 포함)
+    const st = todayState();
+    if (st.rev || st.diary || st.dict) bump(ymd(new Date()), (d) => { d.rev = Math.max(d.rev, st.rev || 0); if (st.diary && !d.ent) d.ent = 1; if (st.dict && !d.add) d.add = 1; });
     return { days, ents };
+  }
+
+  // ---------- 🏠 오늘 할 일 (홈 카드) ----------
+  const TODAY_KEY = 'en-notebook-today';
+  function todayState() {
+    const s = readJSON(TODAY_KEY, null);
+    const t = ymd(new Date());
+    return s && s.date === t ? s : { date: t, rev: 0, diary: false, dict: false };
+  }
+  function bumpToday(what) {
+    const s = todayState();
+    if (what === 'rev') s.rev = (s.rev || 0) + 1;
+    else s[what] = true;
+    writeJSON(TODAY_KEY, s);
+    renderToday();
+    refreshTodayStats();
+  }
+  let todayDays = null; // 서버 기록까지 합친 날짜별 활동 (주간 줄·연속 기록용)
+  let todayStatsTimer = null;
+  function refreshTodayStats() {
+    clearTimeout(todayStatsTimer);
+    todayStatsTimer = setTimeout(async () => {
+      try { todayDays = (await loadStats()).days; } catch (e) { /* ignore */ }
+      renderToday();
+    }, 800);
+  }
+  // 오늘의 추천 표현: 날짜로 정해져서 하루 동안 같은 표현 (아직 안 담은 것 중)
+  function todayPick() {
+    const mine = myKey();
+    const pool = DICT.filter((d) => !mine.has(norm(d.expr)));
+    if (!pool.length) return null;
+    const t = ymd(new Date());
+    let h = 0;
+    for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 100003;
+    return pool[h % pool.length];
+  }
+  const TAP_LINES = [['f-praise', '나 귀엽지? …알아.'], ['f-saechim', '만지지 마. …아니, 더 해.'], ['f-ppijim', '공부는 안 하고 나만 누르네.'], ['f-praise', '칭찬해 줘. 지금.']];
+  let tapIdx = 0;
+
+  function renderToday() {
+    const box = $('todayCard');
+    if (!box) return;
+    const st = todayState();
+    const due = dueCards().length;
+    const hasCards = live().length > 0;
+    const revDone = st.rev >= 5 || (st.rev > 0 && due === 0);
+    const tasks = [
+      { key: 'rev', show: hasCards, done: revDone || (hasCards && due === 0 && st.rev === 0 ? null : false),
+        title: due ? `카드 ${Math.min(5, due)}장만 복습해요` : '오늘 복습할 카드는 없어요', mini: '⚡ 5장 복습', time: '2분' },
+      { key: 'diary', show: true, done: !!st.diary, title: '영어로 한 줄만 써요', mini: '📔 한 줄 일기', time: '3분' },
+      { key: 'dict', show: true, done: !!st.dict, title: '사전에서 하나만 담아요', mini: '📖 1개 담기', time: '1분' },
+    ].filter((x) => x.show);
+    // 복습할 카드가 없으면 복습은 "할 일"에서 빼 준다
+    let real = tasks.filter((x) => x.done !== null);
+    // 카드가 하나도 없으면 "사전에서 담기"를 먼저
+    if (!hasCards) real = real.slice().sort((a, b) => (a.key === 'dict' ? -1 : b.key === 'dict' ? 1 : 0));
+    const doneN = real.filter((x) => x.done).length;
+    const allDone = real.length > 0 && doneN === real.length;
+    const main = real.find((x) => !x.done) || null;
+    const alts = real.filter((x) => x !== main);
+
+    // 이번 주 (월~일)
+    const days = todayDays || new Map();
+    const actToday = st.rev || st.diary || st.dict;
+    const { n: streak, rest } = computeStreak(days);
+    const wk = el('div', 'tc-week');
+    wk.setAttribute('role', 'button');
+    wk.setAttribute('aria-label', '내 기록 보기');
+    const mon = weekStart(new Date());
+    const todayKey = ymd(new Date());
+    ['월', '화', '수', '목', '금', '토', '일'].forEach((name, i) => {
+      const k = ymd(new Date(mon.getTime() + i * DAY + 12 * 3600000));
+      const d = days.get(k);
+      const on = (d && d.rev + d.add + d.ent > 0) || (k === todayKey && actToday);
+      const s = el('span', [on ? 'on' : '', rest.has(k) ? 'rest' : '', k === todayKey ? 'today' : '', k > todayKey ? 'future' : ''].filter(Boolean).join(' '), name);
+      s.append(el('i'));
+      wk.append(s);
+    });
+    wk.addEventListener('click', () => openStats(false));
+    const restThisWeek = [...rest].some((k) => k >= ymd(mon));
+    const sl = el('div', 'tc-streak');
+    const left = el('span');
+    left.append(el('b', '', streak ? `${streak}일 연속` : '오늘부터 시작'), document.createTextNode(streak ? ' 공부 중' : ''));
+    sl.append(left, el('span', '', restThisWeek ? '이번 주 쉬는 날 사용함' : '이번 주 쉬는 날 1번 남음'));
+
+    // 원숭이 한마디
+    let face = 'f-saechim';
+    let line = due ? `왔네. 오늘은 ${Math.min(5, due)}장이면 돼.` : '왔네.';
+    const lastActive = [...days.entries()].filter(([, d]) => d.rev + d.add + d.ent > 0).map(([k]) => k).sort().pop();
+    const yest = ymd(new Date(Date.now() - DAY));
+    if (allDone) { face = 'f-ppudeut'; line = '다 했어? …인정. 오늘은 네가 이겼어.'; }
+    else if (doneN > 0) { face = 'f-ppudeut'; line = '잘했네. 근데 내 덕분인 거 알지?'; }
+    else if (!hasCards) { face = 'f-praise'; line = '사전에서 하나 골라 와. 귀여운 걸로.'; }
+    else if (lastActive && lastActive < yest) { face = 'f-ppijim'; line = '나 두고 어디 갔었어.'; }
+    else if (rest.has(yest)) { line = '어제는 봐줬어. 오늘은 해.'; }
+    else if (new Date().getHours() < 11) { line = '일어났어? 카드들이 기다려. …나도.'; }
+
+    const focus = el('div', 'tc-focus');
+    const say = el('div', 'tc-say', line);
+    const monBtn = el('button', 'tc-mon');
+    monBtn.type = 'button';
+    monBtn.setAttribute('aria-label', '원숭이 누르기');
+    const art = mascot(face);
+    monBtn.append(art);
+    monBtn.addEventListener('click', () => {
+      const [f, t] = TAP_LINES[tapIdx++ % TAP_LINES.length];
+      art.querySelector('use').setAttribute('href', `#${f}`);
+      say.textContent = t;
+    });
+    const title = el('div', 'tc-title', allDone ? '오늘 공부 끝' : main ? main.title : '');
+    const go = el('button', 'tc-go', allDone ? '📈 내 기록 보기' : '시작하기');
+    go.type = 'button';
+    go.addEventListener('click', () => (allDone ? openStats(false) : runToday(main.key)));
+    focus.append(say, monBtn, el('small', '', allDone ? '셋 다 했어요' : `오늘의 한 가지 · ${main ? main.time : ''}`), title, go);
+
+    const altRow = el('div', 'tc-alts');
+    for (const a of alts) {
+      const b = el('button', 'tc-alt' + (a.done ? ' done' : ''), a.mini);
+      b.type = 'button';
+      b.addEventListener('click', () => runToday(a.key));
+      altRow.append(b);
+    }
+    box.replaceChildren(wk, sl, focus);
+    if (alts.length) box.append(altRow);
+  }
+  function runToday(key) {
+    if (key === 'rev') { startReview(5); return; }
+    if (key === 'diary') {
+      if (needLogin()) return;
+      $('dlgDiary').showModal();
+      setDiaryKind('diary');
+      $('entryBody').placeholder = '한 줄만 써도 돼요. 예) I was so tired today, so I went to bed early.';
+      setTimeout(() => $('entryBody').focus(), 200);
+      return;
+    }
+    if (key === 'dict') {
+      const p = todayPick();
+      openDict(p ? p.cat : '전체');
+      if (p) { dQuery = p.expr; $('dSearch').value = p.expr; renderDictNav(); renderDict(); }
+    }
   }
   function sumRange(days, from, to) {
     const s = { rev: 0, ok: 0, add: 0, ent: 0, active: 0 };
@@ -1796,14 +1967,24 @@
     }
     return s;
   }
-  function streakOf(days) {
-    const act = (t) => { const d = days.get(ymd(new Date(t))); return d && d.rev + d.add + d.ent > 0; };
+  // 연속 기록: 공부 안 한 날이 있어도 그 주(월~일)에 한 번은 🧊 쉬는 날로 봐 준다
+  function computeStreak(days) {
+    const act = (t) => { const d = days.get(ymd(new Date(t))); return !!d && d.rev + d.add + d.ent > 0; };
+    const rest = new Set();
+    const restWeeks = new Set();
     let t = new Date(); t.setHours(12, 0, 0, 0); t = t.getTime();
     if (!act(t)) t -= DAY; // 오늘 아직 안 했으면 어제부터 센다
     let n = 0;
-    while (act(t) && n < 400) { n++; t -= DAY; }
-    return n;
+    for (let guard = 0; guard < 500; guard++) {
+      if (act(t)) { n++; t -= DAY; continue; }
+      // 쉬는 날로 봐 주려면: 그 주에 아직 안 썼고, 바로 전날은 공부한 날이어야 한다
+      const wk = ymd(weekStart(new Date(t)));
+      if (n > 0 && !restWeeks.has(wk) && act(t - DAY)) { restWeeks.add(wk); rest.add(ymd(new Date(t))); t -= DAY; continue; }
+      break;
+    }
+    return { n, rest };
   }
+  function streakOf(days) { return computeStreak(days).n; }
   function weakTopics(ents, from, to) {
     const count = new Map();
     for (const e of ents) {
@@ -2091,6 +2272,7 @@
   purgeOldTrash();
   renderTabs();
   renderList();
+  refreshTodayStats();
   sync();
   setTimeout(() => { maybeWeeklyReport().catch(() => {}); }, 3000);
 

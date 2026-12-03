@@ -3,32 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://ofceqwunrihwykzcyqsi.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://ofceqwunrihwykzcyqsi.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f2f5ff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#171a26" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbf7f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#221d1b" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="표현장">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=23">
 <title>내 영어 표현장</title>
 </head>
 <body>
-<!-- 마스코트 '말랑이' (말풍선 캐릭터) -->
+<!-- 마스코트: 새침한 원숭이 (표정 5가지) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mk-head" viewBox="0 0 120 110">
+    <circle class="mk-fur" cx="17" cy="56" r="13"/><circle class="mk-ear" cx="17" cy="56" r="6.5"/>
+    <circle class="mk-fur" cx="103" cy="56" r="13"/><circle class="mk-ear" cx="103" cy="56" r="6.5"/>
+    <ellipse class="mk-fur" cx="60" cy="58" rx="42" ry="40"/>
+    <path class="mk-l" d="M56 19q2-8 8-7M60 19q4-6 9-3"/>
+    <g class="mk-fco"><circle cx="47" cy="53" r="15"/><circle cx="73" cy="53" r="15"/><ellipse cx="60" cy="74" rx="25" ry="17"/></g>
+    <g class="mk-fc"><circle cx="47" cy="53" r="13.7"/><circle cx="73" cy="53" r="13.7"/><ellipse cx="60" cy="74" rx="23.7" ry="15.7"/></g>
+    <ellipse class="mk-bl" cx="38" cy="73" rx="6" ry="3.5"/><ellipse class="mk-bl" cx="82" cy="73" rx="6" ry="3.5"/>
+  </symbol>
+  <symbol id="f-saechim" viewBox="0 0 120 110"><use href="#mk-head"/>
+    <path class="mk-l" d="M40 52h13M67 52h13"/><path class="mk-e" d="M42 53a5 4 0 0 0 9 0z"/><path class="mk-e" d="M69 53a5 4 0 0 0 9 0z"/><path class="mk-l" d="M55 78q6 3 11-2"/></symbol>
+  <symbol id="f-praise" viewBox="0 0 120 110"><use href="#mk-head"/>
+    <circle class="mk-e" cx="47" cy="52" r="6"/><circle class="mk-e" cx="73" cy="52" r="6"/>
+    <circle class="mk-wh" cx="49" cy="49.5" r="2.2"/><circle class="mk-wh" cx="75" cy="49.5" r="2.2"/><circle class="mk-wh" cx="45" cy="54" r="1"/><circle class="mk-wh" cx="71" cy="54" r="1"/>
+    <path class="mk-l" d="M57 77q3 2 6 0"/></symbol>
+  <symbol id="f-ppijim" viewBox="0 0 120 110"><use href="#mk-head"/>
+    <path class="mk-l" d="M39 50l14-2M67 48l14 2"/><circle class="mk-e" cx="51" cy="54" r="3.4"/><circle class="mk-e" cx="77" cy="54" r="3.4"/>
+    <path class="mk-l" d="M53 78q4-3 8 0q3 2 6-1"/><ellipse class="mk-fc mk-puff" cx="85" cy="72" rx="6" ry="5"/></symbol>
+  <symbol id="f-ppudeut" viewBox="0 0 120 110"><g transform="rotate(-7 60 58)"><use href="#mk-head"/>
+    <path class="mk-l" d="M41 54q6-6 12 0M67 54q6-6 12 0"/><path class="mk-l" d="M53 76q7 6 14 0"/></g></symbol>
+  <symbol id="f-meong" viewBox="0 0 120 110"><use href="#mk-head"/>
+    <circle class="mk-e" cx="47" cy="54" r="2.6"/><circle class="mk-e" cx="73" cy="54" r="2.6"/><path class="mk-l" d="M54 78h12"/></symbol>
+</svg>
 <template id="tplMascot">
-  <svg class="mascot" viewBox="0 0 120 110" aria-hidden="true">
-    <path class="m-body" d="M60 8c28 0 50 18 50 41s-22 41-50 41c-6 0-12-1-17-3L20 100l6-20C15 72 10 61 10 49 10 26 32 8 60 8z"/>
-    <ellipse class="m-eye" cx="44" cy="47" rx="5.5" ry="7"/>
-    <ellipse class="m-eye" cx="76" cy="47" rx="5.5" ry="7"/>
-    <circle class="m-shine" cx="46" cy="44" r="2"/>
-    <circle class="m-shine" cx="78" cy="44" r="2"/>
-    <ellipse class="m-blush" cx="33" cy="60" rx="7" ry="4.5"/>
-    <ellipse class="m-blush" cx="87" cy="60" rx="7" ry="4.5"/>
-    <path class="m-mouth" d="M53 60q7 8 14 0"/>
-  </svg>
+  <svg class="mascot" viewBox="0 0 120 110" aria-hidden="true"><use href="#f-saechim"/></svg>
 </template>
 
 <header class="top">
@@ -50,10 +68,14 @@
     <span id="count" class="count"></span>
     <button id="todayChip" class="today-chip" type="button" aria-label="내 기록 보기"></button>
     <button id="syncStatus" class="sync" type="button"></button>
+    <button id="btnSort" class="sync sort-btn" type="button" aria-label="정렬 바꾸기">↕ 최신순</button>
   </div>
   <input id="search" class="search" type="search" placeholder="검색 (영어·한글)" autocomplete="off">
   <nav id="tabs" class="tabs" aria-label="유형"></nav>
 </header>
+
+<!-- 오늘 할 일 (홈 맨 위) -->
+<section id="todayCard" class="today-card" aria-label="오늘 할 일"></section>
 
 <main id="list" class="list" aria-live="polite"></main>
 
@@ -303,19 +325,19 @@
   <p id="newPwMsg" class="note"></p>
 </dialog>
 
-<script src="config.js?v=21"></script>
-<script src="grammar/1-basics.js?v=21"></script>
-<script src="grammar/2-verbs.js?v=21"></script>
-<script src="grammar/3-sentences.js?v=21"></script>
-<script src="grammar/4-more.js?v=21"></script>
-<script src="dict/1-situations.js?v=21"></script>
-<script src="dict/2-slang.js?v=21"></script>
-<script src="dict/3-phrasal.js?v=21"></script>
-<script src="dict/4-konglish.js?v=21"></script>
-<script src="dict/5-life.js?v=21"></script>
-<script src="dict/6-more-situations.js?v=21"></script>
-<script src="dict/7-idioms-talk.js?v=21"></script>
-<script src="dict/8-daily.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="config.js?v=23"></script>
+<script src="grammar/1-basics.js?v=23"></script>
+<script src="grammar/2-verbs.js?v=23"></script>
+<script src="grammar/3-sentences.js?v=23"></script>
+<script src="grammar/4-more.js?v=23"></script>
+<script src="dict/1-situations.js?v=23"></script>
+<script src="dict/2-slang.js?v=23"></script>
+<script src="dict/3-phrasal.js?v=23"></script>
+<script src="dict/4-konglish.js?v=23"></script>
+<script src="dict/5-life.js?v=23"></script>
+<script src="dict/6-more-situations.js?v=23"></script>
+<script src="dict/7-idioms-talk.js?v=23"></script>
+<script src="dict/8-daily.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
