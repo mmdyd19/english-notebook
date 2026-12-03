@@ -564,7 +564,7 @@ body[data-view="home"] #search, body[data-view="home"] #tabs, body[data-view="ho
 body[data-view="home"] #btnSort, body[data-view="home"] #count, body[data-view="home"] #todayChip { display: none; }
 body[data-view="all"] #todayCard { display: none; }
 .tc-login { text-align: center; background: var(--card); border-radius: 20px; padding: 18px 14px; box-shadow: var(--shadow); }
-.tc-login .mascot { width: 90px; }
+.tc-login .mascot { width: 90px; display: block; margin: 0 auto; }
 .tc-login p { white-space: pre-line; margin: 8px 0 0; color: var(--sub); }
 .today-card { padding: 8px 16px 0; display: grid; gap: 10px; }
 .today-card:empty { display: none; }
