@@ -1,11 +1,11 @@
 'use strict';
-// 📖 표현 사전 ⑦ — 관용구 100 + 스몰토크·날씨 50
+// 📖 표현 사전 ⑦ — 관용구 200 + 스몰토크·날씨 50
 // 형식: D(분류, 표현, 유형, 뜻·뉘앙스, 예문(" | "로 구분), 비교·메모, 격식도, 내 원래 문장(콩글리시용))
 (function () {
   const D = (cat, expr, type, meaning, ex, note, register, mine) =>
     window.DICT.push({ cat, expr, type, meaning, example: (ex || '').split(' | ').join('\n'), note: note || '', register: register || '일상', mine: mine || '' });
   const addCat = (c) => { if (!window.DICT_CATS.some((x) => x.name === c.name)) window.DICT_CATS.push(c); };
-  addCat({ name: '관용구', emoji: '💡', desc: '원어민이 자주 쓰는 숙어 100' });
+  addCat({ name: '관용구', emoji: '💡', desc: '원어민이 자주 쓰는 숙어 200' });
   addCat({ name: '스몰토크·날씨', emoji: '☀️', desc: '가볍게 말 걸고 대화 잇기' });
 
   // ===== 관용구 =====
@@ -110,6 +110,109 @@
   D(I, "get something off my chest", '숙어', "털어놓고 속 시원해지다", "I need to get something off my chest.", "가슴의 짐을 내려놓는 이미지.");
   D(I, "a long shot", '숙어', "가능성이 낮은 시도", "It's a long shot, but it's worth trying.", "멀리서 쏘는 슛 = 맞을 확률이 낮다.");
   D(I, "see eye to eye", '숙어', "의견이 일치하다 (주로 부정문)", "We don't always see eye to eye, but we respect each other.");
+
+  // ----- 관용구 2탄 -----
+  D(I, "a piece of the pie", '숙어', "(이익·몫의) 한몫, 지분", "Everyone wants a piece of the pie.", "파이 한 조각 = 나눠 가질 몫.");
+  D(I, "against the clock", '숙어', "시간에 쫓겨서, 마감에 맞추느라", "We're working against the clock to finish this.", "시계와 싸우는 이미지. race against the clock도 같은 뜻.");
+  D(I, "around the corner", '숙어', "곧 다가오는, 코앞인", "Christmas is just around the corner.", "글자 그대로 '모퉁이 돌면 바로'라는 뜻으로도 써요.");
+  D(I, "at the drop of a hat", '숙어', "당장, 주저 없이", "She'd travel anywhere at the drop of a hat.", "모자를 떨어뜨리는 신호만으로 바로 시작한다는 이미지.");
+  D(I, "back to the drawing board", '숙어', "처음부터 다시 (계획을 새로 짜다)", "The client hated it, so it's back to the drawing board.", "back to square one과 비슷. 이쪽은 '계획·설계를 다시'에 초점.");
+  D(I, "bad apple", '숙어', "물을 흐리는 사람, 미꾸라지 한 마리", "One bad apple can spoil the whole team.", "썩은 사과 하나가 상자 전체를 망친다는 속담에서.");
+  D(I, "be on the same page", '숙어', "생각이 같다, 서로 이해가 맞다", "Let's make sure we're all on the same page.", "회의에서 정말 자주 씀. 같은 쪽을 펴 놓고 본다는 이미지.");
+  D(I, "beat the clock", '숙어', "시간 안에 해내다", "We beat the clock and submitted it on time.", "against the clock은 '쫓기는 중', beat the clock은 '해냈다'.");
+  D(I, "behind someone's back", '숙어', "몰래, 뒤에서", "Don't talk about her behind her back.", "뒷담화 = talk behind someone's back.");
+  D(I, "between a rock and a hard place", '숙어', "진퇴양난, 이러지도 저러지도 못하는", "I'm between a rock and a hard place with this decision.", "어느 쪽을 골라도 힘든 상황.");
+  D(I, "bite your tongue", '숙어', "(하고 싶은 말을) 꾹 참다", "I wanted to argue, but I bit my tongue.", "혀를 깨물어서라도 말을 참는 이미지.");
+  D(I, "blow off steam", '숙어', "스트레스를 풀다, 화를 식히다", "I go running to blow off steam.", "let off steam도 같은 뜻. 증기를 빼서 압력을 낮추는 이미지.");
+  D(I, "break new ground", '숙어', "새로운 영역을 개척하다", "This app really breaks new ground.", "groundbreaking(획기적인)도 같은 뿌리.");
+  D(I, "bring home the bacon", '숙어', "생활비를 벌어 오다", "Who brings home the bacon in your family?", "약간 옛날 느낌의 유머러스한 표현.");
+  D(I, "burn bridges", '숙어', "(관계를) 돌이킬 수 없게 끊다", "Don't burn bridges when you leave a job.", "퇴사할 때 조언으로 자주 등장.");
+  D(I, "by the book", '숙어', "원칙대로, 규정대로", "Our manager does everything by the book.", "융통성 없다는 뉘앙스가 섞이기도 해요.");
+  D(I, "call the shots", '숙어', "결정권을 쥐다, 지휘하다", "She calls the shots around here.", "누가 결정하는지 말할 때.");
+  D(I, "can't judge a book by its cover", '숙어', "겉만 보고 판단할 수 없다", "He looks scary, but you can't judge a book by its cover.", "보통 don't judge a book by its cover로도 말해요.");
+  D(I, "catch someone red-handed", '숙어', "현장에서 딱 걸리다", "My brother was caught red-handed eating my snacks.", "손에 (피가) 묻은 채로 잡혔다는 데서.");
+  D(I, "chip on your shoulder", '숙어', "(열등감·불만으로) 삐딱함, 앙금", "He has a chip on his shoulder about not going to college.", "늘 시비 걸 준비가 된 듯한 태도.");
+  D(I, "come rain or shine", '숙어', "무슨 일이 있어도, 비가 오나 눈이 오나", "I walk my dog every day, come rain or shine.", "날씨와 상관없이 꾸준히.");
+  D(I, "cool as a cucumber", '숙어', "아주 침착한", "She stayed cool as a cucumber during the interview.", "오이처럼 시원하다 = 떨지 않는다.");
+  D(I, "cross your mind", '숙어', "(생각이) 문득 떠오르다", "It never crossed my mind.", "부정문으로 '생각도 못 했어'에 자주 써요.");
+  D(I, "cry wolf", '숙어', "괜히 거짓 경보를 울리다 (양치기 소년)", "If you keep crying wolf, no one will believe you.", "양치기 소년 이야기에서.");
+  D(I, "curiosity killed the cat", '숙어', "너무 알려고 하면 다쳐 (호기심이 화를 부른다)", "Don't ask so many questions. Curiosity killed the cat.", "남의 일 너무 캐묻는 사람에게 농담처럼.");
+  D(I, "cut someone some slack", '숙어', "좀 봐주다, 너그럽게 대하다", "Cut him some slack. It's his first day.", "slack = 느슨함. 줄을 좀 풀어 준다는 이미지.");
+  D(I, "draw the line", '숙어', "선을 긋다, 한계를 정하다", "I don't mind helping, but I draw the line at lying.", "draw the line at ~ = ~까지는 못 해.");
+  D(I, "eat your words", '숙어', "한 말을 취소하다 (틀렸다고 인정하다)", "He said I'd fail, but he had to eat his words.", "자기가 한 말을 먹는다 = 망신.");
+  D(I, "face the music", '숙어', "(잘못의) 대가를 받아들이다", "You broke it, so you'll have to face the music.", "혼날 각오를 하다.");
+  D(I, "fair and square", '숙어', "정정당당하게", "We won the game fair and square.", "반칙 없이 이겼을 때.");
+  D(I, "feel like a fish out of water", '숙어', "물 밖의 물고기처럼 어색하다", "I felt like a fish out of water at that fancy party.", "낯선 환경에서 겉도는 느낌.");
+  D(I, "fight fire with fire", '숙어', "이에는 이, 같은 방식으로 맞서다", "They lowered prices, so we fought fire with fire.", "상대가 쓴 수법을 그대로 돌려줌.");
+  D(I, "fill someone's shoes", '숙어', "(누군가의) 자리를 대신하다", "It'll be hard to fill her shoes after she retires.", "훌륭한 전임자의 빈자리를 말할 때.");
+  D(I, "find your feet", '숙어', "(새 환경에) 적응하다, 자리 잡다", "It took me a few months to find my feet in Seoul.", "새 직장·새 도시에 적응할 때.");
+  D(I, "get a taste of your own medicine", '숙어', "똑같이 당하다, 자업자득", "He's always late, so I made him wait. He got a taste of his own medicine.", "남에게 한 걸 그대로 돌려받음.");
+  D(I, "get the short end of the stick", '숙어', "손해 보는 쪽이 되다, 불리한 걸 떠안다", "I always get the short end of the stick with chores.", "제비뽑기에서 짧은 막대를 뽑은 이미지.");
+  D(I, "get your wires crossed", '숙어', "서로 말이 엇갈리다, 오해하다", "We got our wires crossed. I thought the meeting was at 3.", "전화선이 꼬여 잘못 연결된 이미지.");
+  D(I, "give it a shot", '숙어', "한번 해 보다", "I've never tried surfing, but I'll give it a shot.", "give it a try / give it a go도 같은 뜻.");
+  D(I, "go down in flames", '숙어', "처참하게 실패하다", "My presentation went down in flames.", "불타며 추락하는 비행기 이미지.");
+  D(I, "go Dutch", '숙어', "각자 내다, 더치페이하다", "Let's go Dutch tonight.", "'더치페이'는 콩글리시. 영어로는 go Dutch 또는 split the bill.");
+  D(I, "have a lot on your plate", '숙어', "할 일이 산더미다", "I can't help this week. I have a lot on my plate.", "접시 위에 음식이 잔뜩 = 처리할 일이 많다.");
+  D(I, "have butterflies in your stomach", '숙어', "(긴장해서) 가슴이 두근거리다, 떨리다", "I had butterflies in my stomach before my speech.", "설렘·긴장 둘 다에 써요.");
+  D(I, "have second thoughts", '숙어', "다시 생각해 보다, 망설여지다", "I'm having second thoughts about moving.", "결정한 걸 다시 고민할 때.");
+  D(I, "hit a wall", '숙어', "벽에 부딪히다, 막히다", "I hit a wall with my English study.", "더 이상 진전이 없을 때. hit a plateau도 비슷.");
+  D(I, "hit the books", '숙어', "열심히 공부하다", "I have an exam tomorrow. Time to hit the books.", "학생들이 자주 쓰는 말.");
+  D(I, "hold your horses", '숙어', "잠깐만, 서두르지 마", "Hold your horses! Let me finish first.", "말을 붙잡아 세우라는 데서. 친한 사이에서.");
+  D(I, "in a pickle", '숙어', "곤란한 처지에 빠진", "I'm in a pickle. I locked my keys in the car.", "in hot water보다 가벼운 곤란함.");
+  D(I, "in the nick of time", '숙어', "아슬아슬하게 제때", "We got to the airport in the nick of time.", "just in time보다 더 아슬아슬.");
+  D(I, "it's a small world", '숙어', "세상 참 좁다", "You know my cousin? It's a small world!", "우연히 아는 사람을 만났을 때.");
+  D(I, "jump on the bandwagon", '숙어', "유행에 편승하다, 대세를 따르다", "Everyone jumped on the bandwagon and bought one.", "get on the bandwagon도 같은 뜻.");
+  D(I, "keep it under wraps", '숙어', "비밀로 하다", "Keep it under wraps until the announcement.", "포장지 아래에 감춰 둔다는 이미지.");
+  D(I, "keep your chin up", '숙어', "기운 내, 고개 들어", "Keep your chin up. Things will get better.", "위로할 때. 턱을 들라 = 기죽지 마.");
+  D(I, "know the ropes", '숙어', "요령을 잘 알다", "Ask Mina. She knows the ropes.", "learn the ropes는 '배우는 중', know the ropes는 '이미 안다'.");
+  D(I, "leave no stone unturned", '숙어', "샅샅이 찾다, 모든 방법을 다 쓰다", "The police left no stone unturned.", "돌 하나까지 다 뒤집어 본다.");
+  D(I, "like two peas in a pod", '숙어', "꼭 닮은, 붕어빵인", "The twins are like two peas in a pod.", "한 꼬투리 안의 완두콩 두 알.");
+  D(I, "lose your touch", '숙어', "감을 잃다, 실력이 녹슬다", "I haven't cooked in years. I've lost my touch.", "반대는 still have it (아직 안 죽었어).");
+  D(I, "make ends meet", '숙어', "근근이 먹고살다, 수입으로 겨우 꾸리다", "It's hard to make ends meet in this city.", "수입과 지출의 끝을 맞춘다는 이미지.");
+  D(I, "nip it in the bud", '숙어', "싹을 자르다, 초기에 막다", "If you see a problem, nip it in the bud.", "봉오리일 때 잘라 버린다.");
+  D(I, "off the hook", '숙어', "(책임·곤란에서) 벗어난; (구어) 끝내주는", "You're off the hook. | That party was off the hook!", "두 번째 뜻은 슬랭. 문맥으로 구분.");
+  D(I, "on the same wavelength", '숙어', "잘 통하다, 코드가 맞다", "We're on the same wavelength about most things.", "주파수가 같다 = 말이 잘 통한다.");
+  D(I, "on the tip of my tongue", '숙어', "(생각이) 혀끝에서 맴도는", "What's his name? It's on the tip of my tongue.", "알 것 같은데 안 떠오를 때.");
+  D(I, "once bitten, twice shy", '숙어', "자라 보고 놀란 가슴 솥뚜껑 보고 놀란다", "I'm not lending him money again. Once bitten, twice shy.", "한 번 데이면 조심하게 된다.");
+  D(I, "out of the woods", '숙어', "위기를 벗어난", "The patient is doing better, but she's not out of the woods yet.", "주로 not out of the woods yet(아직 안심하긴 일러)으로.");
+  D(I, "packed like sardines", '숙어', "콩나물시루처럼 꽉 찬", "The subway was packed like sardines this morning.", "통조림 정어리처럼 빽빽하다.");
+  D(I, "paint the town red", '숙어', "신나게 놀다, 밤새 놀러 다니다", "It's Friday! Let's paint the town red.", "파티·외출을 크게 즐길 때.");
+  D(I, "pass the buck", '숙어', "책임을 떠넘기다", "Don't pass the buck. It was your job.", "The buck stops here(책임은 내가 진다)와 반대.");
+  D(I, "pick someone's brain", '숙어', "(전문가에게) 조언을 구하다, 머리를 빌리다", "Can I pick your brain about investing?", "아는 사람에게 물어볼 때 공손하게 쓰기 좋아요.");
+  D(I, "play devil's advocate", '숙어', "일부러 반대 입장에서 말해 보다", "Let me play devil's advocate for a second.", "토론에서 반론을 시험해 볼 때.");
+  D(I, "pull your weight", '숙어', "제 몫을 다하다", "Everyone on the team needs to pull their weight.", "주로 not pulling his weight(자기 몫을 안 함)로 불평할 때.");
+  D(I, "put all your eggs in one basket", '숙어', "한 곳에 모든 걸 걸다", "Don't put all your eggs in one basket. Diversify.", "보통 don't와 함께 조언으로.");
+  D(I, "put your foot in your mouth", '숙어', "말실수하다, 실언하다", "I put my foot in my mouth when I asked if she was pregnant.", "분위기를 얼어붙게 만든 말실수.");
+  D(I, "read between the lines", '숙어', "행간을 읽다, 숨은 뜻을 알아채다", "Read between the lines. She's not happy.", "말 그대로가 아닌 속뜻 파악.");
+  D(I, "ring a bell", '숙어', "들어 본 것 같다, 낯이 익다", "His name rings a bell.", "주로 Does that ring a bell?(기억나?)로.");
+  D(I, "rock the boat", '숙어', "평지풍파를 일으키다, 분란을 만들다", "I don't want to rock the boat, but I disagree.", "잘 가는 배를 흔든다 = 괜히 문제 만들기.");
+  D(I, "see red", '숙어', "몹시 화나다, 열받다", "When he lied to me, I saw red.", "투우에서 붉은 천을 본 소의 이미지.");
+  D(I, "sit tight", '숙어',"가만히 기다리다", "Sit tight. I'll be there in 10 minutes.", "아무것도 하지 말고 그대로 기다리라는 뜻.");
+  D(I, "smell a rat", '숙어', "뭔가 수상하다고 느끼다", "When he offered to pay, I smelled a rat.", "쥐 냄새가 난다 = 꿍꿍이가 있는 것 같다.");
+  D(I, "steal the show", '숙어', "주목을 독차지하다, 주인공보다 빛나다", "The little girl stole the show.", "조연이 주연보다 눈에 띌 때.");
+  D(I, "take a hike", '숙어', "꺼져, 저리 가 (무례한 표현)", "Tell him to take a hike.", "말 그대로 '하이킹 가다'일 때도 있지만 명령형이면 거친 말.");
+  D(I, "take the plunge", '숙어', "(망설이다가) 큰 결심을 하다", "We finally took the plunge and bought a house.", "물속으로 뛰어드는 이미지. 결혼·창업 등에.");
+  D(I, "talk shop", '숙어', "(쉬는 자리에서) 일 얘기를 하다", "No talking shop at dinner, please.", "회식에서 일 얘기 그만하자고 할 때.");
+  D(I, "the apple of my eye", '숙어', "눈에 넣어도 안 아플 사람, 가장 소중한 사람", "My daughter is the apple of my eye.", "주로 자식·손주에게.");
+  D(I, "the bottom line", '숙어', "핵심, 결론; 최종 손익", "The bottom line is we need more money.", "장부 맨 아래 줄(최종 금액)에서.");
+  D(I, "the early bird catches the worm", '숙어', "일찍 일어나는 새가 벌레를 잡는다", "Get there early. The early bird catches the worm.", "줄여서 early bird(일찍 오는 사람)도 자주.");
+  D(I, "the whole nine yards", '숙어', "전부 다, 할 수 있는 건 다", "They had a cake, balloons, music — the whole nine yards.", "끝에 붙여 '전부 다 있었어'로 많이 써요.");
+  D(I, "throw someone under the bus", '숙어', "(자기 살려고) 남을 희생시키다", "My coworker threw me under the bus in the meeting.", "회사 얘기에서 자주 등장. 배신 뉘앙스.");
+  D(I, "tie the knot", '숙어', "결혼하다", "They're tying the knot next spring.", "get married의 가벼운 표현.");
+  D(I, "turn a blind eye", '숙어', "눈감아 주다, 못 본 척하다", "The teacher turned a blind eye to the noise.", "알면서 모른 척.");
+  D(I, "under someone's thumb", '숙어', "~에게 꽉 잡혀 사는", "He's completely under his boss's thumb.", "엄지 아래 눌려 있는 이미지.");
+  D(I, "up for grabs", '숙어', "누구나 차지할 수 있는, 아직 주인 없는", "The last slice of pizza is up for grabs.", "자리·상품·음식이 남아 있을 때.");
+  D(I, "water under the bridge", '숙어', "지나간 일, 다 끝난 일", "Don't worry about it. It's water under the bridge.", "화해할 때 좋은 표현.");
+  D(I, "weather the storm", '숙어', "어려움을 이겨 내다", "The company weathered the storm.", "폭풍을 견뎌 낸다.");
+  D(I, "with flying colors", '숙어', "아주 훌륭하게, 거뜬히", "She passed the test with flying colors.", "보통 pass ~ with flying colors(우수한 성적으로 통과).");
+  D(I, "you can say that again", '숙어', "내 말이! 완전 동의해", "A: It's so hot today. B: You can say that again.", "Tell me about it과 비슷한 맞장구.");
+  D(I, "zip your lip", '숙어', "입 다물어, 비밀 지켜", "Zip your lip about the surprise party.", "친한 사이 농담조. 입에 지퍼를 채우는 이미지.");
+
+  D(I, "a penny for your thoughts", '숙어', "무슨 생각 해?", "You look serious. A penny for your thoughts?", "조용히 생각에 잠긴 사람에게 다정하게 묻는 말.");
+  D(I, "break the mold", '숙어', "틀을 깨다, 전례를 깨다", "Her design really breaks the mold.", "주물 틀을 깨서 새 모양을 만든다는 이미지.");
+  D(I, "get a second wind", '숙어', "다시 힘이 나다, 기운을 되찾다", "I was tired, but I got a second wind after coffee.", "달리기 중 숨이 다시 트이는 순간에서.");
+  D(I, "keep your head above water", '숙어', "(빚·일에) 겨우 버티다", "I'm working two jobs just to keep my head above water.", "물에 빠지지 않고 고개만 겨우 내민 이미지.");
+  D(I, "on the house", '숙어', "가게에서 공짜로 주는, 서비스인", "The dessert is on the house.", "식당 '서비스'는 영어로 on the house. service라고 하면 안 통해요.");
 
   // ===== 스몰토크·날씨 =====
   const S = '스몰토크·날씨';
